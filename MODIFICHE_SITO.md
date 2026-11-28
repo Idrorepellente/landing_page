@@ -1,6 +1,13 @@
-# Sito — aggiornamento del 27 novembre 2026
+# Sito — aggiornamento del 28 novembre 2026
 
-## Ultime modifiche (v4.33, 27 novembre)
+## Ultime modifiche (v4.34, 28 novembre)
+- **User guide aggiornata** con l'aggiornamento 60 dell'app (`public/docs/lyra-user-guide.pdf`, 123 pagine): nella View «Markets in real time», i mercati mentre scambiano (azioni americane, cambi e cripto da Finnhub, con la chiave dell'utente) dalle candele di un secondo in su, con la scelta fra dati scaricati e tempo reale nella barra in alto, l'elenco degli strumenti di Finnhub, il replay e il resto della View, e due figure; in Settings › Data la card della chiave di Finnhub, con una figura. `documenti.json` porta pagine e dimensione nuove.
+- **Nessun testo del sito da cambiare**: il «real-time con licenza di borsa» del Quant (dal 2032) è un'altra cosa, dati per uso business; quello dell'app è la chiave personale e gratuita di Finnhub, per guardare i grafici, e la strategia non lo usa.
+- **Prove** (in locale): `node prove/prova-documenti.mjs` 15/15.
+- **Da fare**: niente sul database. Lo zip è cumulativo: contiene anche v4.26–v4.33, se non sono ancora pubblicate. Estrai lo zip nella cartella del sito, `npm run build`, pubblica.
+- File: `public/docs/lyra-user-guide.pdf`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.33, 27 novembre)
 - **User guide aggiornata** con l'aggiornamento 59 dell'app (`public/docs/lyra-user-guide.pdf`, 120 pagine): nella View «The Volume Profile», lo strumento che oltre alle zone di supporto e resistenza disegna il volume scambiato a ogni prezzo e il POC, con una figura nuova; in Studio › AI agent la chat a tutto schermo (il pulsante con i quattro angoli, Esc), con le due figure della chat rifatte. `documenti.json` porta pagine e dimensione nuove.
 - **Prove** (in locale): `node prove/prova-documenti.mjs` 15/15.
 - **Da fare**: niente sul database. Lo zip è cumulativo: contiene anche v4.26–v4.32, se non sono ancora pubblicate. Estrai lo zip nella cartella del sito, `npm run build`, pubblica.
