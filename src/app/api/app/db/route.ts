@@ -4,6 +4,7 @@ import { getPool } from '@/lib/pg';
 import { tokenFromRequest, versioneValida, isAdmin, isAdminCompleto } from '@/lib/appToken';
 import { puoPubblicare } from '@/lib/abbonamenti';
 import manifest from '@/lib/appQueries.json';
+import { verificaCodice, fileDaPubblicazione, rifiuto, colonneArtefatto } from '@/lib/verificaCodice';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -126,6 +127,28 @@ export async function POST(req: NextRequest) {
   // identità: imposta dal server, mai dal client
   if (def.userParam !== null && def.userParam !== undefined) {
     params[def.userParam] = auth.uid;
+  }
+
+  // Il codice di un artefatto che entra nel marketplace: la stessa analisi
+  // dell'app (src/lib/verificaCodice.ts), qui dove non si aggira.
+  if (/INSERT\s+INTO\s+"Artifact"/i.test(def.sql)) {
+    const v = colonneArtefatto(def.sql, params);
+    if (!v) {
+      return NextResponse.json({ error: 'action not allowed' }, { status: 403 });
+    }
+    const file = fileDaPubblicazione(String(v.kind || ''), String(v.name || ''), v.code, v.files);
+    if (file.length) {
+      let esito;
+      try {
+        esito = await verificaCodice(file, String(v.kind || ''), String(v.name || ''));
+      } catch (e: any) {
+        return NextResponse.json(
+          { error: 'the code check is not available right now: try again in a minute',
+            detail: String(e?.message || e).slice(0, 300) },
+          { status: 503 });
+      }
+      if (!esito.ok) return NextResponse.json({ ok: false, ...rifiuto(esito) }, { status: 422 });
+    }
   }
 
   // Struttura del database. Le sole istruzioni ammesse sono i CREATE TABLE IF

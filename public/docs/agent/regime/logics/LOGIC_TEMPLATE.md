@@ -53,9 +53,12 @@ a state.
 
 ## Safety
 
-The code goes through the same validator used in Studio: only `numpy`, `pandas`,
-`math` and `regime` are allowed. No `import os`, no file access, no network, no
-`eval`. A rejected save comes with the reason.
+The code is artifact code and runs in Lyra's sandbox, with the same rules as
+every artifact (`strategies/GUIDE_STRATEGIE_CUSTOM.md` › *Artifact code runs in
+a sandbox*): `numpy`, `pandas`, `math` and the computational standard library,
+the shared helpers of `regime.logics._base` (`_hysteresis`, `_realized_vol`,
+`_expanding_median`). No `import os`, no file access, no network, no `eval`. A
+rejected save comes with the line and the reason.
 
 ## Minimal example
 

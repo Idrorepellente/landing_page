@@ -20,6 +20,12 @@ The advantage over code is not power — a blueprint does fewer things than a
 imports to get wrong, no class contracts to respect, no method signatures to
 guess. If the graph is valid, the strategy runs.
 
+Studio and the agent install a blueprint the same way: the system compiles the
+graph on the server, checks the module like any artifact code (it runs in
+Lyra's sandbox), runs it the way the engine runs it, installs it with Lyra's
+launcher and keeps the graph next to it (`blueprint.json`). The code always
+comes from the graph: editing it by hand is lost at the next save.
+
 One of the things a blueprint does not do is **sizing**. The terminal blocks
 emit buy/sell pulses, not weights: the compiled strategy always issues
 `strength=1.0` (or `0.0` to close) and leaves the capital allocation to the
@@ -32,7 +38,7 @@ code: see `strategies/GUIDE_STRATEGIE_CUSTOM.md`.
 
 ## The format
 
-A single JSON object, with two lists.
+A single JSON object, with two lists and, optionally, the settings.
 
 ```json
 {
@@ -61,13 +67,29 @@ A single JSON object, with two lists.
 (the `cross_dn` node, of type `cross_below`, is what handles the exit)
 
 This is a complete strategy: it buys when the 20-period average crosses above
-the 50-period one, and exits when it crosses back below.
+the 50-period one, and exits when it crosses back below. Without `settings` it
+runs on daily bars (D1) of single stocks (`equity_stock`).
+
+### `settings`
+
+| field       | default            | meaning |
+|-------------|--------------------|---------|
+| `timeframe` | `"D1"`             | the bars the strategy decides on: `D1`, `H4`, `H1`, `M30`, `M15`, `M5`. Periods count bars of this timeframe: `sma(period=20)` on H1 is 20 hours. |
+| `markets`   | `["equity_stock"]` | the markets it trades: ids of the tradable categories (`equity_stock`, `equity_etf`, `fx_spot`, `crypto`, ... and those the user created on the Data page). The catalogue in your prompt lists them. |
+
+```json
+"settings": {"timeframe": "H1", "markets": ["fx_spot"]}
+```
+
+The strategy trades only the symbols of its markets, and the backtest loads
+their bars at its timeframe (from the Data page). The settings are kept with
+the graph and reopen with it.
 
 ### `nodes`
 
 | field    | required | meaning |
 |----------|----------|---------|
-| `id`     | yes      | unique name in the graph. Use meaningful names (`sma_fast`), not `n1`: you need them to wire things up, and whoever rereads the graph needs them to understand it. |
+| `id`     | yes      | unique name in the graph: letters, digits, `_` and `-`. Use meaningful names (`sma_fast`), not `n1`: you need them to wire things up, and whoever rereads the graph needs them to understand it. |
 | `type`   | yes      | one of the catalogue types. Inventing one makes compilation fail. |
 | `params` | no       | parameters of the block. Those not listed take the default value. |
 
@@ -79,6 +101,36 @@ the 50-period one, and exits when it crosses back below.
 | `to`       | yes      | `id` of the node receiving it |
 | `port`     | yes      | **which input** of the destination node. It is not optional: an `add` node has two inputs, `a` and `b`, and swapping them changes the result. |
 | `fromPort` | no       | `"out"` (default) or `"not"` |
+
+### Numbers and true/false
+
+Two kinds of value travel on the links:
+
+- **numbers** — `price`, `constant`, `int_const`, the `data_*` blocks, `sma`,
+  `ema`, `rsi`, the arithmetic (`add`, `sub`, `mul`, `div`, `expr`);
+- **true/false** — `bool_const`, the comparisons (`greater_than`, `less_than`,
+  `cross_above`, `cross_below`) and the logic (`and`, `or`).
+
+Every input wants one kind: the indicators, the arithmetic and the comparisons
+take numbers; `and`, `or`, `buy` and `sell` take true/false; the price-level
+exits take a number. A number wired into `buy` is an error: compare it first
+(`greater_than` against a `constant`). The check tells you which link and why.
+
+### Parameters
+
+| parameter | blocks | allowed |
+|-----------|--------|---------|
+| `field` | `price` | `open`, `high`, `low`, `close`, `volume` |
+| `field` | `data_*` | a field name (lowercase, digits, `_`); the known ones are in the catalogue — another name works only if the data files have that column, and the check warns |
+| `currency` | `data_rates` | three letters (`USD`, `EUR`, ...) |
+| `value` | `constant`, `int_const` | a finite number (`int_const`: a whole one) |
+| `value` | `bool_const` | `1` or `0` |
+| `period` | `sma`, `ema`, `rsi` | a whole number of bars, 1 to 5000 (RSI from 2) |
+| `formula` | `expr` | only `a`, `b`, numbers, `+ - * /`, the sign and brackets (no powers, no functions) |
+| `atr_mult` | `stop_loss`, `take_profit` | a number above 0, up to 100 |
+| `atr_period` | `stop_loss`, `take_profit` | a whole number of bars, 1 to 1000 |
+
+Unknown parameters are ignored, with a warning.
 
 ---
 
@@ -130,12 +182,13 @@ edge cross_up -> enter.signal
 edge cross_dn -> exit.signal
 ```
 
-Only two rules:
+Three rules:
 
 - `node <id> = <type>(par=value, ...)` — the brackets are omitted when there
   are no parameters;
 - `edge <from> -> <to>.<port>` — with ` not` at the end to take the negative
-  branch of a comparison.
+  branch of a comparison;
+- `set timeframe = H1` and `set markets = fx_spot, crypto` — the settings.
 
 Empty lines and lines starting with `#` are ignored. If a line is wrong,
 **only that line** is discarded, and you are told which one: you do not lose
@@ -197,18 +250,47 @@ The validator warns you if you do it.
 
 1. **Every declared input must be connected.** A `greater_than` node without
    `b` connected does not compile. There are no optional inputs.
-2. **An input accepts a single connection.** To combine two conditions use an
-   `and` / `or` node.
+2. **An input accepts a single connection, of its kind** (number or
+   true/false, see above). To combine two conditions use an `and` / `or` node.
 3. **At least one `buy` is required.** A graph with no actions compiles but
-   never trades: it is rejected.
+   never trades: it is rejected. Without `sell` and without exits a position
+   never closes: the check warns.
 4. **No cycles.** Connections go from the sources to the actions. A node cannot
    depend, directly or indirectly, on itself.
 5. **Protective exits come in two alternative families.** Either the ATR ones
    (`stop_loss`, `take_profit`, which are configuration nodes with no
    connections), or the value ones (`stop_loss_value`, `take_profit_value`,
-   which receive a price level from the graph). Mixing them is an error.
+   which receive a price level from the graph). Mixing them is an error. At
+   most one block of each; `stop_loss` alone (or `take_profit` alone) is fine;
+   with both, the same `atr_period`.
 6. **Terminal nodes have no outputs.** `buy`, `sell` and the protections cannot
    appear as the `from` of a connection.
+7. **Parameters and settings within their range** (tables above).
+
+Blocks that reach no action or exit are left out of the compiled strategy —
+the check warns about them — and so is the data they would read.
+
+---
+
+## How the compiled strategy behaves
+
+- **Long or flat.** `buy` opens a position (or keeps it), `sell` closes it.
+  No short positions. If both are true on the same bar, `sell` wins.
+- **Warm-up**: no signal on the first 60 bars of a symbol.
+- **Exits**: `stop_loss` / `take_profit` put the stop and the target at
+  `atr_mult` x ATR(`atr_period`) from the entry price (the ATR of the last
+  closed bar before the entry). `stop_loss_value` / `take_profit_value` take
+  the level your graph computes on the bar of the decision (for example 0.95 x
+  an EMA of the lows) and keep it for the life of the position. The engine's
+  catastrophic stop (-20%) stays underneath in every case.
+- **Data blocks** read the value published up to each bar (no look-ahead).
+  `data_earnings`, `data_fundamentals`, `data_news` and `data_mms` read the
+  symbol's own file; `data_macro` and `data_rates` are the same for every
+  symbol. Before the backtest Lyra downloads the missing data it can (with the
+  app's data keys); if a data block still has no data for **any** symbol of the
+  strategy, the backtest stops and names it (it would read 0 on every bar). If
+  only some symbols lack it, on those the block reads 0, and the log says how
+  many.
 
 ---
 
@@ -271,9 +353,9 @@ forced to do what it cannot do produces a strategy that looks right and is not
 ## Maintenance
 
 A node graph **has no models to retrain**: it computes indicators and
-comparisons on a series, and today's result depends only on today's data. It
-does not even use auxiliary data — the `data_*` nodes read series that the
-system aligns by itself.
+comparisons on a series, and today's result depends only on the data up to
+today. The `data_*` blocks read series the system downloads and aligns by
+itself (declared in the compiled strategy as `required_external_data`).
 
 For this reason the generated code declares `maintenance={}`, that is "no
 maintenance". It is not an oversight: it is information, and the system uses it

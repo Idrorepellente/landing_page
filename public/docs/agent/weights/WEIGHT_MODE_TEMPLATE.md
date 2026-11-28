@@ -62,9 +62,12 @@ def compute(eng, stream_pnls: dict[str, pd.Series]) -> dict[str, float]:
 
 ## Allowed imports
 
-Numerical work and the internal contract only:
-`numpy`, `pandas`, `math`, `statistics`, `logging`, `scipy`, `sklearn`,
-`lightgbm`, and `reporting.metrics` (e.g. `ANN_FACTOR`, `rolling_sharpe`).
+Numerical work and the internal contract only — the rules of all artifact
+code, which runs in Lyra's sandbox (`strategies/GUIDE_STRATEGIE_CUSTOM.md` ›
+*Artifact code runs in a sandbox*): `numpy`, `pandas`, `math`, `statistics`,
+`logging`, `scipy`, `sklearn`, `statsmodels`, `lightgbm` (its scikit-learn
+estimators), and Lyra's SDK such as `reporting.metrics` (e.g. `ANN_FACTOR`,
+`rolling_sharpe`).
 
 **Forbidden** (the validator blocks them): `os`, `sys`, `subprocess`, `socket`,
 `requests`, `open`, `eval`, `exec`, `__import__`, `importlib`, and any reading

@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3135,
-      "sha256": "cebc4e025efed700b96ae171b7332660203786a7a80436f818806ebf8250bad0",
-      "byte": 145851
+      "righe": 3194,
+      "sha256": "df21fd2e2772eb7ecc3b0fe8790f568f7065ae7732553ba9dd699fea81c0d0da",
+      "byte": 150327
     },
     {
       "chiave": "strategy_blueprint",
@@ -69,9 +69,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_BLUEPRINT.md",
       "uso": "disegnare una strategia come grafo di nodi (blueprint)",
       "usoEn": "drawing a strategy as a node graph (blueprint)",
-      "righe": 288,
-      "sha256": "fb15ac2cbf01d19613111facc3f1b1d34f50d1e87791f33fb3b59b6881955fce",
-      "byte": 11465
+      "righe": 370,
+      "sha256": "f5cd26b32a0f90405b46e36a7b1502e1befd70bf902ab4713d398489dbbefa5e",
+      "byte": 16165
     },
     {
       "chiave": "weights",
@@ -79,9 +79,9 @@
       "file": "/docs/agent/weights/WEIGHT_MODE_TEMPLATE.md",
       "uso": "scrivere un weight mode dell'ensemble",
       "usoEn": "writing an ensemble weight mode",
-      "righe": 233,
-      "sha256": "30e24ee6eb372daadd0e6d95fedd4414e087dfa680118a9fcdf5bdbd68bbdf9c",
-      "byte": 10243
+      "righe": 236,
+      "sha256": "7c7813b374e0d7337ea33f372e328b167c3a7de103179f63e875e0bf297b8294",
+      "byte": 10451
     },
     {
       "chiave": "overlay",
@@ -89,9 +89,9 @@
       "file": "/docs/agent/overlays/OVERLAY_TEMPLATE.md",
       "uso": "scrivere un overlay di esposizione",
       "usoEn": "writing an exposure overlay",
-      "righe": 214,
-      "sha256": "1f2f5f62cc4216242034c70f2dd42106d72020171f257683fc78f03795c67533",
-      "byte": 8959
+      "righe": 219,
+      "sha256": "57215fb08173471dc13b81399af1640589a8d8fbcddcf11606a77be716c77454",
+      "byte": 9377
     },
     {
       "chiave": "metric",
@@ -129,13 +129,13 @@
       "file": "/docs/agent/regime/logics/LOGIC_TEMPLATE.md",
       "uso": "scrivere una regola di regime",
       "usoEn": "writing a regime rule",
-      "righe": 93,
-      "sha256": "d7bc4b28918f989d8d2b107d5df6edeefd51905f54d73f56755f5663d8bc6ff3",
-      "byte": 3370
+      "righe": 96,
+      "sha256": "4232b03af74b5edb19d4a62f7b39e9f9af57a2c1fd1ad36c60bdc381502ed38a",
+      "byte": 3606
     }
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 84255
+    "byte": 88165
   }
 }

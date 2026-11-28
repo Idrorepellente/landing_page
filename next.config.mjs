@@ -3,6 +3,20 @@ const nextConfig = {
   reactStrictMode: true,
 
   /**
+   * Pyodide controlla il codice che entra nel marketplace
+   * (src/lib/verificaCodice.ts). Si carica da node_modules a runtime, con i
+   * suoi file (l'interprete .wasm, la libreria standard): fuori dal bundle,
+   * e portato intero nelle funzioni che lo usano.
+   */
+  experimental: {
+    serverComponentsExternalPackages: ['pyodide'],
+    outputFileTracingIncludes: {
+      '/api/market/publish': ['./node_modules/pyodide/**/*'],
+      '/api/app/db': ['./node_modules/pyodide/**/*'],
+    },
+  },
+
+  /**
    * I vecchi indirizzi italiani continuano a funzionare.
    *
    * Cambiare un indirizzo pubblico non e' come rinominare un file: quello

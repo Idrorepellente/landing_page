@@ -4,6 +4,7 @@ import { getPool } from '@/lib/pg';
 import { tokenFromRequest } from '@/lib/appToken';
 import { cifraPacchetto, masterKeyReady, idNuovo } from '@/lib/marketplace';
 import { puoPubblicare } from '@/lib/abbonamenti';
+import { verificaCodice, fileDaPubblicazione, rifiuto } from '@/lib/verificaCodice';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
 
   const a = await pool.query(
     `SELECT a.id, a."ownerId" AS "authorId", a."isForSale", a."pricePeriod", a.delivery::text AS delivery,
-            s."payoutsEnabled"
+            a.kind::text AS kind, a.name, s."payoutsEnabled"
        FROM "Artifact" a
        LEFT JOIN "SellerAccount" s ON s."userId" = a."ownerId"
       WHERE a.id = $1`, [artifactId]);
@@ -71,6 +72,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: 'prima collega il conto per gli incassi (marketplace/venditore)' }, { status: 409 });
   }
+
+  // ── IL CODICE ────────────────────────────────────────────────────────
+  // La stessa analisi dell'app (src/lib/verificaCodice.ts), qui dove non si
+  // aggira: codice che legge file, va in rete, lancia programmi o esegue
+  // testo non entra nel marketplace, comunque sia arrivato.
+  let esito;
+  try {
+    esito = await verificaCodice(fileDaPubblicazione(art.kind, art.name, null, files),
+                                 art.kind, art.name);
+  } catch (e: any) {
+    return NextResponse.json(
+      { error: 'the code check is not available right now: try again in a minute',
+        detail: String(e?.message || e).slice(0, 300) },
+      { status: 503 });
+  }
+  if (!esito.ok) return NextResponse.json(rifiuto(esito), { status: 422 });
 
   const manifest = files.map((f: any) => ({
     name: String(f?.name || ''),

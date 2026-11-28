@@ -30,9 +30,13 @@ The file `overlays/<name>/overlay.py` (or `overlays/<name>.py`) must expose:
    MULTIPLIERS aligned to `ensemble_pnl.index`. `1.0` = full exposure,
    `0.5` = halved, `0.0` = out of the market. **Not** returns.
 
-Allowed imports: `numpy`, `pandas`, `scipy`, `sklearn`, `lightgbm`, `math`,
-`statistics`, `typing`, `logging`, plus `core` and `reporting`.
-Forbidden: `os`, `sys`, `pathlib`, network, `eval`/`exec`.
+Allowed imports: the same as all artifact code, which runs in Lyra's sandbox
+(`strategies/GUIDE_STRATEGIE_CUSTOM.md` › *Artifact code runs in a sandbox*):
+`numpy`, `pandas`, `scipy`, `sklearn`, `statsmodels`, `lightgbm` (its
+scikit-learn estimators), the computational standard library (`math`,
+`statistics`, `typing`, `logging`, ...) and Lyra's SDK (`core.node_data`,
+`reporting.metrics`, ...). Forbidden: files (`open`, `pathlib`, `pd.read_*`),
+`os`, `sys`, network, `eval`/`exec`.
 
 ## Conforming example
 
@@ -160,21 +164,22 @@ data. Two files:
 
 ```
 overlays/news_pressure/
-    overlay.py       META + compute — reads data/news/*.csv
+    overlay.py       META + compute — the daily news counts of data/news/
     data_port.py     fetch()        — downloads the news into data/news/
 ```
 
 The point to grasp: **`overlay.py` knows nothing about downloading**. It reads
-`data/news/` and that is all, in backtest and live. Only who fills that folder
-changes — past files in backtest, the port live.
+the category `news` through the SDK (`core.node_data.daily_counts("news")`: how
+many rows per day across its files) and that is all, in backtest and live.
+Only who fills that folder changes — past files in backtest, the port live.
 
 Two practical details the example shows:
 
-- **An overlay cannot import `data.*`.** The validator allows `core`,
-  `reporting`, `strategies`, numpy, pandas, scipy, sklearn, lightgbm, math,
-  statistics, typing, logging. Files are read directly with pandas starting
-  from `core.paths.DATA_ROOT`. The **port**, on the other hand, may import
-  `data.*`: fetching data is its job.
+- **An overlay does not read files.** It reads a data category through the
+  SDK, by name and never by path: `daily_counts(kind)` for per-day counts,
+  `data_series` / `custom_series` for values aligned to dates. The **port**,
+  on the other hand, may use the network and Lyra's `data.*` modules, and
+  write into `data/`: fetching data is its job.
 - **Without an archive the overlay stays transparent** (multiplier 1.0), it
   does not zero the exposure. Returning zero for missing data would empty the
   portfolio because of a file problem.

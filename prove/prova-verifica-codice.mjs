@@ -1,0 +1,215 @@
+/**
+ * prove/prova-verifica-codice.mjs — il sito controlla il codice che entra nel
+ * marketplace (src/lib/verificaCodice.ts), con la stessa analisi dell'app.
+ *
+ *     node prove/prova-verifica-codice.mjs [cartella dell'app]
+ *
+ * Con la cartella dell'app (o APP=...) controlla anche che la copia
+ * dell'analisi (src/lib/analisiCodice.generated.ts) sia quella dell'app.
+ * Il modulo TypeScript si compila con il tsc del progetto in una cartella
+ * temporanea, come in prova-documenti.mjs.
+ */
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import Module, { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'lyra-prova-verifica-'));
+const require = createRequire(import.meta.url);
+process.chdir(RADICE);
+
+let ok = 0;
+const fallite = [];
+function verifica(cond, testo, dettaglio = '') {
+  if (cond) { ok++; console.log('  OK   ' + testo); }
+  else { fallite.push(testo); console.log('  FAIL ' + testo + (dettaglio ? '  ' + String(dettaglio).slice(0, 300) : '')); }
+}
+
+// ---------------------------------------------------------------- compilazione
+const conf = {
+  compilerOptions: {
+    target: 'ES2020', module: 'commonjs', moduleResolution: 'node', strict: false,
+    esModuleInterop: true, skipLibCheck: true, outDir: OUT, rootDir: path.join(RADICE, 'src'),
+    resolveJsonModule: true, types: ['node'], typeRoots: [path.join(RADICE, 'node_modules', '@types')],
+  },
+  files: [path.join(RADICE, 'src', 'lib', 'verificaCodice.ts')],
+};
+const confFile = path.join(OUT, 'tsconfig.json');
+fs.writeFileSync(confFile, JSON.stringify(conf));
+execFileSync(process.execPath, [path.join(RADICE, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', confFile],
+             { stdio: 'inherit' });
+// il modulo compilato sta fuori dal progetto: pyodide si cerca nel progetto
+process.env.NODE_PATH = path.join(RADICE, 'node_modules');
+Module._initPaths();
+const vc = require(path.join(OUT, 'lib', 'verificaCodice.js'));
+
+const APP = process.argv[2] || process.env.APP || '';
+console.log('\nA. La copia dell\'analisi');
+if (APP && fs.existsSync(path.join(APP, 'core', 'analisi_codice'))) {
+  let aggiornata = true;
+  try {
+    execFileSync(process.execPath, [path.join(RADICE, 'scripts', 'copia-analisi.mjs'), APP, '--controlla'],
+                 { stdio: 'pipe' });
+  } catch { aggiornata = false; }
+  verifica(aggiornata, 'src/lib/analisiCodice.generated.ts e\' l\'analisi dell\'app di oggi');
+} else {
+  console.log('  (cartella dell\'app non data: la copia non si confronta)');
+}
+verifica(/^[0-9a-f]{64}$/.test(vc.IMPRONTA), 'la copia porta la sua impronta');
+
+console.log('\nB. Il codice che passa');
+const STRATEGIA = `import numpy as np
+import pandas as pd
+from core.types import Signal, Side, StrategyStyle
+from data.universe import AssetClass
+from strategies.descriptor import StrategyDescriptor, StrategyCategory, StrategyTimeframe
+from .regole import soglia
+
+
+class Mia:
+    @property
+    def style(self):
+        return StrategyStyle.TREND
+
+    @property
+    def allowed_asset_classes(self):
+        return {AssetClass.EQUITY_STOCK}
+
+    def reset(self):
+        pass
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+        fuori = []
+        for sym, ind in indicators_by_symbol.items():
+            c = ind.close.loc[:t_decision]
+            if len(c) > 20 and c.iloc[-1] > c.rolling(20).mean().iloc[-1] * soglia():
+                fuori.append(Signal(symbol=sym, side=Side.LONG, timestamp=t_execution, strength=1.0,
+                                    style=self.style))
+        return fuori
+
+
+DESCRIPTOR = StrategyDescriptor(name="mia", description="x", category=StrategyCategory.D1_LONG_ONLY,
+                                timeframe=StrategyTimeframe.D1, factory=lambda p: Mia(), default_params={})
+`;
+const REGOLE = 'import math\n\ndef soglia():\n    return 1.0 + math.log(1.01)\n';
+let e = await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA }, { name: 'regole.py', code: REGOLE }],
+                                'STRATEGY', 'mia');
+verifica(e.ok, 'una strategia con numpy, pandas, l\'SDK e un file della sua cartella', JSON.stringify(e.problemi));
+const BLOCCHI = `import numpy as np
+import pandas as pd
+
+from core.blueprint import BlueprintStrategy
+from core.node_data import data_series
+from strategies.descriptor import StrategyCategory, StrategyDescriptor, StrategyTimeframe
+
+TIMEFRAME = 'H1'
+MARKETS = ('fx_spot',)
+DATA = (('earnings', 'sue', ''),)
+EXITS = ''
+
+
+def graph(df):
+    _n0 = df['close'].astype(float)
+    _n1 = data_series('earnings', 'sue', df)
+    _n2 = _n0.ewm(span=10, adjust=False).mean()
+    _n3 = (_n0 > _n2)
+    signals = pd.Series(0, index=df.index)
+    signals[_n3.fillna(False).astype(bool)] = 1
+    signals[(~_n3).fillna(False).astype(bool)] = -1
+    return signals, None, None
+
+
+DESCRIPTOR = StrategyDescriptor(
+    name='blocchi', description='x', category=StrategyCategory.INTRADAY_TREND,
+    timeframe=StrategyTimeframe.H1,
+    factory=lambda params: BlueprintStrategy(graph, MARKETS, TIMEFRAME, DATA, EXITS, params),
+    default_params={}, tags=['blueprint'], maintenance={}, exit_policy_type='signal_only',
+)
+`;
+e = await vc.verificaCodice([{ name: 'strategy.py', code: BLOCCHI }], 'STRATEGY', 'blocchi');
+verifica(e.ok, 'una strategia a blocchi compilata', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA.replace('from .regole import soglia', 'soglia = lambda: 1.0') },
+                             { name: 'run_backtest.py', code: 'import os\nos.system("x")\n' }], 'STRATEGY', 'mia');
+verifica(e.ok, 'il lanciatore non si analizza: Lyra lo riscrive sempre', JSON.stringify(e.problemi));
+
+console.log('\nC. Il codice che non passa');
+const VIE = {
+  'open()': 'x = open("/etc/passwd").read()\n',
+  'import os': 'import os\nos.listdir(".")\n',
+  'subprocess': 'import subprocess\nsubprocess.run(["ls"])\n',
+  'rete': 'import urllib.request\nurllib.request.urlopen("http://x")\n',
+  '__import__': 'm = __import__("o" + "s")\n',
+  'eval': 'eval("1+1")\n',
+  'exec': 'exec("x = 1")\n',
+  'getattr calcolato': 'import pandas as pd\nf = getattr(pd, "read_" + "csv")\n',
+  'pandas I/O': 'import pandas as pd\npd.read_csv("x.csv")\n',
+  'numpy npyio': 'import numpy as np\nnp.lib.npyio.load("x")\n',
+  'df.eval': 'import pandas as pd\npd.DataFrame().eval("a")\n',
+  'introspezione': 'x = (1).__class__.__base__.__subclasses__()\n',
+  'pickle': 'import pickle\npickle.loads(b"")\n',
+  'ctypes': 'import ctypes\n',
+  'un modulo di Lyra fuori dall\'SDK': 'from core.paths import PROJECT_ROOT\n',
+  'import di se\' per nome': 'from strategies.mia.regole import soglia\n',
+  'case che legge __globals__': 'def f(x):\n    match x:\n        case object(__globals__=g):\n            return g\n',
+  'case per posizione su una classe propria': 'from dataclasses import dataclass\n@dataclass\nclass K:\n    a: int\ndef f(x):\n    match x:\n        case K(v):\n            return v\n',
+  'abc register': 'import abc\nclass K(abc.ABC):\n    pass\nK.register(int)\n',
+  'classe da un dizionario': 'K = type("K", (), {})\n',
+  'formato costruito a runtime': 'def f(o, t):\n    return t.format(o)\n',
+  'seed globale': 'import numpy as np\nnp.random.seed(1)\n',
+  'stringa dunder': 'def f(g):\n    return g["__builtins__"]\n',
+};
+for (const [nome, codice] of Object.entries(VIE)) {
+  e = await vc.verificaCodice([{ name: 'strategy.py', code: codice }], 'STRATEGY', 'mia');
+  verifica(!e.ok && e.problemi.length && e.riassunto.includes('strategy.py:'), `rifiutato: ${nome}`,
+           JSON.stringify(e));
+}
+const PORTA = 'import urllib.request\nFOLDER = "data/x"\ndef fetch(base_path, **k):\n    urllib.request.urlopen("http://x")\n';
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' }, { name: 'data_port.py', code: PORTA }],
+                            'STRATEGY', 'mia');
+verifica(!e.ok, 'una porta sui dati non va nel marketplace (va in rete)', JSON.stringify(e.problemi));
+const r = vc.rifiuto(e);
+verifica(r.code === 'codice_non_ammesso' && r.error.includes('Fix these lines') && r.problems.length,
+         'il rifiuto per l\'app: il motivo e le righe');
+
+console.log('\nD. Cio\' che arriva dall\'app');
+let f = vc.fileDaPubblicazione('STRATEGY', 'mia', 'X = 1\n', '[]');
+verifica(f.length === 1 && f[0].name === 'strategy.py', 'solo il codice principale: strategy.py');
+f = vc.fileDaPubblicazione('METRIC', 'calmar', 'X = 1\n', null);
+verifica(f[0].name === 'calmar.py', 'una metrica: il suo file');
+f = vc.fileDaPubblicazione('OVERLAY', 'o', '', JSON.stringify([{ name: 'overlay.py', code: 'X=1' }]));
+verifica(f.length === 1 && f[0].name === 'overlay.py', 'l\'elenco dei file, anche come testo JSON');
+const ops = JSON.parse(fs.readFileSync(path.join(RADICE, 'src', 'lib', 'appQueries.json'), 'utf8')).ops;
+const inserimenti = Object.values(ops).filter((d) => /INSERT\s+INTO\s+"Artifact"/i.test(d.sql));
+verifica(inserimenti.length >= 1 && inserimenti.every((d) => d.pubblica),
+         'le INSERT su "Artifact" dell\'app sono tutte pubblicazioni');
+// la variante con il tipo di «kind» dichiarato nella query arriva tagliata
+// nell'elenco (il nome del tipo si aggiunge a runtime): non si esegue, e il
+// sito la rifiuta invece di indovinare dove stia il codice
+const complete = inserimenti.filter((d) => /\)\s*$/.test(d.sql.trim()));
+verifica(complete.length >= 1, 'almeno una INSERT completa');
+for (const d of complete) {
+  const n = (d.sql.match(/%s/g) || []).length;
+  const params = Array.from({ length: n }, (_x, i) => `p${i}`);
+  const v = vc.colonneArtefatto(d.sql, params);
+  verifica(v && v.kind === 'p2' && v.name === 'p3' && v.code === 'p7' && v.files === 'p21',
+           'dalla query dell\'app: tipo, nome, codice e file al loro posto', JSON.stringify(v));
+}
+for (const d of inserimenti.filter((x) => !complete.includes(x))) {
+  verifica(vc.colonneArtefatto(d.sql, []) === null, 'una INSERT tagliata: niente (la route la rifiuta)');
+}
+verifica(vc.colonneArtefatto('INSERT INTO "Artifact"(id) VALUES (NOW(), %s)', ['x']) === null,
+         'una query che non torna con le colonne: niente');
+
+const t0 = Date.now();
+for (let i = 0; i < 20; i++) await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA }], 'STRATEGY', 'mia');
+verifica((Date.now() - t0) / 20 < 500, `una verifica a interprete caldo: ${((Date.now() - t0) / 20).toFixed(0)} ms`);
+
+fs.rmSync(OUT, { recursive: true, force: true });
+if (fallite.length) {
+  console.log(`\nFALLITE ${fallite.length} (su ${ok + fallite.length})`);
+  process.exit(1);
+}
+console.log(`\nTUTTO A POSTO (${ok} verifiche)`);

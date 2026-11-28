@@ -153,21 +153,32 @@ DESCRIPTOR = StrategyDescriptor(
 
 ### 5. `run_backtest.py`
 
-The script that «Run backtest» launches. It only delegates to the generic
-walk-forward runner, which reads the DESCRIPTOR:
+The script that «Run backtest» launches. **Lyra writes it** — do not write
+it: the system creates it with the strategy, and rewrites it before every
+backtest (a changed one is replaced, and the log says so). It installs Lyra's
+guard and delegates to the generic walk-forward runner, which reads the
+DESCRIPTOR:
 
 ```python
-"""Walk-forward launch: delegates to the generic runner."""
+"""run_backtest.py — written by Lyra: it starts the walk-forward of this strategy.
+Lyra rewrites it before every backtest: edits are not kept."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from execution.run_walkforward import run_walkforward
+from core import guardia  # noqa: E402
+guardia.installa()
+
+from execution.run_walkforward import run_walkforward  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(run_walkforward("my_strategy"))
+    sys.exit(run_walkforward('my_strategy'))
 ```
+
+The backtest always starts from this file in the strategy's own folder,
+whatever `backtest_script` says: the field still has to be there (it is what
+puts the strategy in «Run backtest»), with this path.
 
 **Done.** The registry scans `strategies/` every time it is asked: the
 strategy appears in «Run backtest» without restarting, and after its first
@@ -2814,26 +2825,12 @@ No duplicated boilerplate. No 280-line `run_backtest.py` in every folder.
 
 ### What it takes
 
-1. **Minimal backtest script** — a 23-line `strategies/<name>/run_backtest.py` that delegates to the generic runner
+1. **The backtest script** — `strategies/<name>/run_backtest.py`, which Lyra writes and keeps (see step 5 of the Quick start): it delegates to the generic runner
 2. **Descriptor with 4 extra fields** — `backtest_script`, `output_path_pattern`, `stream_type`, `stream_category`
 
 ### The backtest script reduces to a delegation
 
-The framework offers a **generic TradingView-style runner** in `execution/run_walkforward.py` that does all the walk-forward work reading directly from the `DESCRIPTOR`:
-
-```python
-# strategies/<name>/run_backtest.py
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-
-from execution.run_walkforward import run_walkforward
-
-if __name__ == "__main__":
-    sys.exit(run_walkforward("<name>"))
-```
-
-**23 lines in total**, and only 1 of them has specific content (the strategy's name). Everything else is inferred from the descriptor.
+The framework offers a **generic TradingView-style runner** in `execution/run_walkforward.py` that does all the walk-forward work reading directly from the `DESCRIPTOR`. Lyra's `run_backtest.py` only calls `run_walkforward("<name>")`: everything else is inferred from the descriptor.
 
 ### Example of a self-contained descriptor
 
@@ -2906,7 +2903,7 @@ Similarly there is `post_run_hook(result, out_dir, timestamp)` for custom output
 At this point, **with no change outside the folder**:
 
 - `execution/run_walkforward.py` runs the generic walk-forward reading from the descriptor
-- `execution/backtest_runner.py` routes the dashboard's "Run Backtest" button to your `run_backtest.py` (which in turn delegates to the generic one)
+- `execution/backtest_runner.py` routes the dashboard's "Run Backtest" button to the strategy's `run_backtest.py`, Lyra's launcher (which delegates to the generic one)
 - `dashboard/config.py::_build_streams_config()` discovers the stream through `discover_strategies()` and adds it to `STREAMS_CONFIG`
 - On restart the dashboard shows the strategy both among the Run options and among the viewable streams
 
@@ -2920,7 +2917,7 @@ The classic strategies (`momentum`, `quality_lv`, `value`, `bear_overlay`, `avel
 - an entry in `dashboard/config.py::_STREAM_TYPE_MAP` (hardcoded)
 
 The self-contained pattern replaces all of it with:
-- 23 lines in `strategies/<name>/run_backtest.py`
+- Lyra's launcher in `strategies/<name>/run_backtest.py` (written by the system)
 - 4 extra fields in the descriptor
 - zero changes to the framework
 
@@ -2932,7 +2929,7 @@ The classic strategies keep working (automatic fallback in `backtest_runner`), b
 strategies/<name>/
 ├── __init__.py            # exposes DESCRIPTOR + the class
 ├── strategy.py            # logic + DESCRIPTOR + optional hooks (prepare_extra_data, post_run_hook)
-├── run_backtest.py        # 23 lines delegating to the generic runner
+├── run_backtest.py        # Lyra's launcher, written by the system
 ├── <logic_module>.py      # support code if needed (cross_sectional, thermodynamics, etc.)
 └── README.md              # rationale + OOS results (post-merge)
 ```
@@ -3063,73 +3060,135 @@ what you run.
 
 ---
 
-## Code for the marketplace
+## Artifact code runs in a sandbox
 
-A strategy (with or without bypass), an overlay, a weight mode or a regime rule
-that goes on the marketplace runs on the buyer's computer, next to their broker
-credentials. For this reason its code must **compute on the data Lyra passes
-to it**, and nothing else. `core/analisi_codice.py` checks it twice: when you
-publish it (the *Sell* page shows «Code check» with the lines to fix) and on
-the buyer's computer, before installing. Your own strategies, the ones you do
-not publish, have none of these constraints.
+Every artifact — a strategy (with or without bypass), an overlay, a weight
+mode, a metric, an indicator, a regime rule or market — is **artifact code**,
+wherever it comes from: written in Studio, built with blocks, written by you
+(the agent), imported, bought on the marketplace or changed by hand. Its code
+**computes on the data Lyra passes to it**, and nothing else: no files, no
+network, no programs, no access to the rest of the system. The same rules hold
+on the buyer's computer and when it is published.
+
+Lyra checks it three times:
+
+1. **before it is saved** (write_artifact, Studio, the import): the analysis
+   (`core/analisi_codice`) lists every line to fix — `strategies/x/strategy.py:12
+   — 'open' is not available in artifact code`. Nothing is written until it
+   passes;
+2. **when it is loaded**: a file changed by hand is checked again with the same
+   rules; one that does not pass does not load, and the error says the line;
+3. **while it runs**: a guard (`core/guardia.py`) blocks files, network,
+   processes and introspection requested anyway — even through a Python or Lyra
+   function — with a `PermissionError` that names the artifact: «Lyra blocked
+   the strategy 'x': it tried to …».
 
 **Allowed imports**
 - the computational standard library: `math`, `statistics`, `random`,
-  `datetime`, `zoneinfo`, `collections`, `itertools`, `functools`,
-  `dataclasses`, `enum`, `typing`, `json`, `re`, `logging` (without
-  `handlers`/`config`), …;
-- `numpy`, `pandas`, `scipy`, `sklearn`, `statsmodels`, `lightgbm`, without
-  the submodules that read or write files or go on the network (`pandas.io`,
-  `numpy.lib.npyio`, `sklearn.datasets`, `scipy.io`, …);
+  `datetime`, `time`, `zoneinfo`, `calendar`, `collections`, `itertools`,
+  `functools`, `operator`, `heapq`, `bisect`, `copy`, `dataclasses`, `enum`,
+  `abc`, `typing`, `numbers`, `decimal`, `fractions`, `cmath`, `array`,
+  `struct`, `hashlib`, `base64`, `json`, `re`, `string`, `textwrap`,
+  `contextlib`, `warnings`, `logging` (without `handlers`/`config`);
+- `numpy`, `pandas`, `scipy`, `sklearn`, `statsmodels` without the submodules
+  that read or write files or go on the network (`pandas.io`,
+  `numpy.lib.npyio`, `sklearn.datasets`, `scipy.io`, `statsmodels.iolib`, …);
+  `lightgbm` only through its scikit-learn estimators (`LGBMRegressor`,
+  `LGBMClassifier`, `LGBMRanker`, `LGBMModel`) and the training callbacks
+  (`early_stopping`, `log_evaluation`, `record_evaluation`);
 - from Lyra only the SDK: `core.types`, `core.indicators`, `core.portfolio`,
-  `core.volume_profile`, `core.exit_policy`, `core.chart` (`chart`: the
-  drawings for the View), `core.custom_indicators` (`indicator`,
+  `core.volume_profile`, `core.exit_policy`, `strategies.base`,
+  `strategies.descriptor`, `data.universe`, `features.feature_engine`,
+  `features.panel_features`, `reporting.metrics`; and, by name,
+  `core.chart` (`chart`), `core.custom_indicators` (`indicator`,
   `indicator_series`, `exports_of`, `serie_da_codice`, `valori_pit`,
-  `IndicatorError`: the values of the indicators), `strategies.base`,
-  `strategies.descriptor`, `data.universe`,
-  `data.loader` (`load_universe`, `load_fx_pair`, `decompose_fx_pair`,
-  `load_policy_rates_universe`, without `cache_dir=`), `core.node_data`
-  (`data_series`, `custom_series`: the auxiliary data by category),
-  `features.feature_engine`,
-  `features.panel_features`, `reporting.metrics`, `regime.logics._base`
-  (`_hysteresis`, `_realized_vol`, `_expanding_median`), `volume_profile`
-  (`get_zones_at`);
+  `IndicatorError`, `native_indicator`, `NativeIndicator`),
+  `core.indicator_pool` (`IndicatorPool`, `INDICATOR_REGISTRY`),
+  `core.node_data` (`data_series`, `custom_series`, `daily_counts`,
+  `data_available`, `FIELDS`), `data.loader` (`load_universe`,
+  `load_fx_pair`, `decompose_fx_pair`, `load_policy_rates`,
+  `load_policy_rates_universe`, `compute_pair_carry`, `load_equity_intraday`,
+  `load_equity_intraday_universe`, `resample_to_tf`; never `cache_dir=`),
+  `data.heatmap_serie` (`heatmap`), `data.footprint_serie` (`footprint`),
+  `core.blueprint` (`BlueprintStrategy`, what the block compiler uses),
+  `regime.logics._base` (`_hysteresis`, `_realized_vol`,
+  `_expanding_median`), `volume_profile` (`get_zones_at`);
 - the files of **its own** folder with a relative import
   (`from .rules import sign`): never its own folder by name
-  (`strategies.mine.rules`), because the buyer can install it under another
-  name, and never another artifact.
+  (`strategies.mine.rules`), because it can be installed under another name,
+  and never another artifact.
 
 **What is not allowed**
 - files: `open`, `pathlib`, `os`, `pd.read_*`, `df.to_csv`, `np.load`,
-  `np.save`, arguments such as `cache_dir=`, `path=`, `filename=`;
+  `np.save`, `arr.dump`, `fig.savefig`, arguments such as `cache_dir=`,
+  `path=`, `filename=`;
+- LightGBM parameters that name files or machines (`machines`,
+  `forcedsplits_filename`, `input_model`, `output_model`, `init_model`, …
+  and their aliases): they are refused when the code is checked and, if the
+  name is built at run time, when the model is created;
 - network, programs, system threads: `socket`, `requests`, `urllib`,
-  `subprocess`, `multiprocessing`;
+  `subprocess`, `multiprocessing`, `threading`;
 - code built at run time: `eval`, `exec`, `compile`, `__import__`,
-  `df.eval`, `df.query`, `typing.get_type_hints`;
+  `df.eval`, `df.query` (also by name, `df.agg("eval")`), `pickle`,
+  `typing.get_type_hints`;
 - introspection: `globals`, `locals`, `vars`, the `__dunder__` attributes
   (except the protocols: `__init__`, `__call__`, `__getitem__`, `__name__`,
-  `__class__`, …), frames and tracebacks (`tb_frame`, `f_globals`), `gc`,
-  `inspect`, `sys`;
+  `__class__`, …) and strings that name them (`d["__builtins__"]`), frames
+  and tracebacks (`tb_frame`, `f_globals`), `gc`, `inspect`, `sys`, `ctypes`;
+- a format string built at run time: `template.format(x)` and
+  `str.format(template, x)` read any attribute through `{0.attr}`. Write the
+  string out (`"{:.2f}".format(x)`) or use an f-string;
+- classes that decide what counts as their instance: metaclasses (except
+  `abc.ABCMeta`), `type(name, bases, namespace)`, `ABC.register(...)`,
+  `__subclasshook__`, `__instancecheck__`, `dataclasses.make_dataclass`; and
+  `__fspath__`. Write the class out (`@dataclass` and `class X(ABC)` are fine);
+- in `match`, a class pattern reads sub-patterns by position only for the
+  built-in types (`case int(n) | float(n)`): for any other class write the
+  attributes by name (`case Signal(direction=1)`);
 - `getattr` with a computed name: write the attribute (`ind.rsi_14`) or use
   `core.types.by_name(ind, f"rsi_{n}")`, which runs the same checks at the
   moment of the call;
 - changing Lyra's or the libraries' objects: `UNIVERSE.clear()`,
-  `np.mean = …`, `pd.set_option(…)`.
+  `np.mean = …`, `pd.set_option(…)`;
+- process-wide settings, shared with Lyra and with the other artifacts:
+  `np.random.seed`, `random.seed`, `set_state`/`setstate`, `np.seterr`,
+  `np.set_printoptions`, `decimal.getcontext()`/`setcontext`,
+  `logging.disable`, logging handlers and filters (`addHandler`,
+  `addFilter`), `contextlib.redirect_stdout`. Use the local forms:
+  `np.random.default_rng(seed)`, `random.Random(seed)`,
+  `with np.errstate(divide="ignore"):`, `with decimal.localcontext() as c:`,
+  `logging.getLogger(__name__)`.
 
-**What Lyra does at installation**
-- it writes **its own** `run_backtest.py` (the one in the package is not used)
-  and pins script and results to the artifact's folder, whatever the
-  descriptor says;
-- it records the fingerprint of every file: if the buyer changes a file, it is
-  checked again with the same rules when it is loaded;
-- when the code runs, a guard (`core/guardia.py`) blocks files, network,
-  processes and introspection requested by it anyway — even through a Python
-  or Lyra function — and the engine passes it the portfolio read-only and the
-  indicators as a copy. A block is a `PermissionError` with the artifact's
-  name.
+**Data it needs** that the engine does not pass (earnings, news,
+fundamentals, macro series, categories created on the Data page) are declared
+in the descriptor (`required_external_data=[...]`) and read with
+`core.node_data.data_series` / `custom_series` / `daily_counts`, by category
+and never by path: the system downloads them, and the product page lists them
+for a buyer. `data_available(kind, field, symbol)` says whether a source has
+values (`data_series` never fails: without data it returns zeros). A feed of
+its own comes from a **data port** (`data_port.py`, see above): the only file
+allowed to use the network and Lyra's `data.*` modules, and to write — only
+under `data/`. A data port is not published on the marketplace.
 
-Data it needs that the engine does not pass (earnings, news, fundamentals,
-macro series, categories created on the Data page) are declared in the
-descriptor (`required_external_data=[...]`) and read with
-`core.node_data.data_series` / `custom_series`, by category and never by path:
-the system downloads them, and the product page lists them for the buyer.
+**A strategy with bypass** receives in `build(params, checkpoint)` an object
+with `checkpoint.step(key, compute)` and `checkpoint.progress(done, total,
+note)` only. Lyra writes and reads the checkpoint files itself; a saved step
+is read back only if it contains what artifact code could build itself
+(numbers, pandas and numpy objects, models of the allowed libraries, classes
+of its own folder): otherwise the step is computed again.
+
+**What Lyra does for every strategy**
+- the backtest always starts from **Lyra's** `run_backtest.py` in the
+  strategy's folder, rewritten before every run (yours is not used), and the
+  results go to the strategy's own files, whatever the descriptor declares;
+- the compiled `.pyc` of artifact code is never used: the code always runs
+  from the checked source;
+- the engine passes the strategy the portfolio read-only and the indicators as
+  a copy;
+- code bought on the marketplace also runs without keys, tokens or passwords
+  in its environment, and Lyra records the fingerprint of every file: a file
+  changed after the purchase is checked again before it loads.
+
+Lyra's own library (the strategies, overlays and weight modes it ships)
+runs as part of the app while it stays exactly as it was installed; a copy you
+change becomes artifact code like any other, with these rules.
