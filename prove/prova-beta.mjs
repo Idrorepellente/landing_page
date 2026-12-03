@@ -392,11 +392,31 @@ try {
   await pannello('impostazioni', { link: LINK });
   const pSesto = passwordIn(ultimaPer('sesto@prova.it'));
   ({ st, d } = await pannello('rimuovi', { email: 'sesto@prova.it' }));
-  verifica(st === 200 && d.accountTolto === false, 'gia\' invitato: l\'account resta, perde l\'ammissione');
+  verifica(st === 200 && d.accountTolto === false, 'gia\' invitato: l\'account resta');
   ({ st, d } = await accedi('sesto@prova.it', pSesto));
-  verifica(st === 403 && d.code === 'beta_non_ammesso', 'e con la beta attiva non entra');
+  verifica(st === 200 && d.devePassword === true,
+           'e, come ogni account che esiste, con la beta attiva entra ancora', JSON.stringify(d).slice(0, 120));
   ({ st, d } = await pannello('rimuovi', { email: 'primo@prova.it' }));
   verifica(st === 404 && /ammesso/.test(d.detail || ''), 'una richiesta dal sito non si toglie da qui, e lo si dice');
+
+  console.log('\nI bis. Gli account che esistono entrano anche con la beta attiva');
+  await db.query(
+    `INSERT INTO "User"(id, email, username, "passwordHash", "displayName")
+     VALUES ('u-storico', 'storico@prova.it', 'storico', $1, 'Storico')`,
+    [bcrypt.hashSync('storica-password', 4)]);
+  ({ st, d } = await accedi('storico@prova.it', 'storica-password'));
+  verifica(st === 200 && d.token && !d.devePassword,
+           'un account di prima, che la beta non l\'ha mai chiesta, entra', JSON.stringify(d).slice(0, 160));
+  ({ st } = await accedi('storico@prova.it', 'password-sbagliata'));
+  verifica(st === 401, 'con la password sbagliata: credenziali non valide, come sempre');
+  ({ st } = await chiama('/api/app/verify', { action: 'request', purpose: 'reset', email: 'storico@prova.it' }));
+  await new Promise((r) => setTimeout(r, 300));
+  const codiceReset = ((ultimaPer('storico@prova.it') || { testo: '' }).testo.match(/your password: ([0-9]{6})/) || [])[1];
+  ({ st, d } = await chiama('/api/app/verify', { action: 'confirm', purpose: 'reset', email: 'storico@prova.it',
+                                                 code: codiceReset, password: 'NuovaStorica-789' }));
+  verifica(st === 200 && d.token, 'e recupera la password con il codice', JSON.stringify(d).slice(0, 160));
+  ({ st, d } = await accedi('storico@prova.it', 'NuovaStorica-789'));
+  verifica(st === 200 && d.token, 'poi entra con quella nuova');
 
   console.log('\nJ. Richieste simultanee al limite');
   x = await riga('SELECT COUNT(*)::int AS n FROM "User"');

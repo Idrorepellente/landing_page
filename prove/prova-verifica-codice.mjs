@@ -98,6 +98,31 @@ const REGOLE = 'import math\n\ndef soglia():\n    return 1.0 + math.log(1.01)\n'
 let e = await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA }, { name: 'regole.py', code: REGOLE }],
                                 'STRATEGY', 'mia');
 verifica(e.ok, 'una strategia con numpy, pandas, l\'SDK e un file della sua cartella', JSON.stringify(e.problemi));
+// i modelli locali (core.llm_locale) e le righe di una categoria con i loro
+// orari (core.node_data.custom_rows): nell'SDK, sul sito come nell'app
+const LLM = `import json
+from core.llm_locale import ask, models
+from core.node_data import custom_rows
+
+
+def parere(titolo):
+    if "llama3.1:8b" not in models():
+        return None
+    r = ask(f"Headline: {titolo}", model="llama3.1:8b", system="JSON", json_format=True)
+    return None if r is None else json.loads(r)
+
+
+def dxy():
+    return custom_rows("live_test_dollar", "close", "DXY")
+`;
+e = await vc.verificaCodice([{ name: 'strategy.py', code: LLM }], 'STRATEGY', 'mia_llm');
+verifica(e.ok, 'una strategia che interroga un modello locale e legge righe orarie: ammessa',
+         JSON.stringify(e.problemi));
+for (const [codice, cosa] of [['from core.llm_locale import indirizzo\n', 'l\'indirizzo di Ollama'],
+                              ['import core.llm_locale as L\nL.urllib\n', 'la rete del servizio']]) {
+  e = await vc.verificaCodice([{ name: 'strategy.py', code: codice }], 'STRATEGY', 'mia_llm');
+  verifica(!e.ok, `ma non cio' che sta intorno: ${cosa}`, JSON.stringify(e.problemi));
+}
 const BLOCCHI = `import numpy as np
 import pandas as pd
 

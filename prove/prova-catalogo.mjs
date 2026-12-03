@@ -177,7 +177,7 @@ async function provaDatabase(url) {
   const desk = lista.find((p) => p.code === 'desk');
   verifica(quant.priceFrom && quant.trialMonths === 2 && quant.badge === 'Real-time from 2032'
            && desk.annualOnly && desk.salesOnly && !desk.trialMonths
-           && lista.find((p) => p.code === 'pro').highlights.length === 5
+           && lista.find((p) => p.code === 'pro').highlights.length === 4
            && !('highlights' in quant.features) && quant.features.discount === 20,
            'le voci di presentazione arrivano all\'app come campi del piano, i fatti in features');
   r = await piani(pool);

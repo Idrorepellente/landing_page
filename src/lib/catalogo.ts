@@ -30,7 +30,6 @@
  * I FATTI del piano, che l'app mette nella tabella di confronto:
  *
  *     can_publish       vende sul marketplace                       true
- *     privacy           privacy totale su codice e metriche         true
  *     discount          sconto sugli acquisti nel marketplace, %    10 | 20
  *     sandbox           sandbox sui dati istituzionali (testo)      'from 2030'
  *     raw_history       storico grezzo in locale (testo)            'from 2030'
@@ -70,13 +69,13 @@ export type PianoCatalogo = {
 export const CATALOGO: readonly PianoCatalogo[] = [
   {
     tier: 1, code: 'pro', name: 'Pro',
-    tagline: 'Full privacy. Sandbox from 2030.',
+    tagline: 'Sell on the marketplace. Sandbox from 2030.',
     monthlyCents: 4900, annualCents: 49000, currency: 'EUR',
     features: {
-      can_publish: true, privacy: true, discount: 10,
+      can_publish: true, discount: 10,
       sandbox: 'from 2030', share: 10,
       trial_months: 2,
-      highlights: ['Everything in Free', 'Full privacy',
+      highlights: ['Everything in Free',
                    'Marketplace −10%, you can sell',
                    'Data sandbox from 2030', '10% of earnings'],
     },
@@ -86,7 +85,7 @@ export const CATALOGO: readonly PianoCatalogo[] = [
     tagline: 'Raw history on your machine. And 30% of earnings.',
     monthlyCents: 14900, annualCents: 149000, currency: 'EUR',
     features: {
-      can_publish: true, privacy: true, discount: 20,
+      can_publish: true, discount: 20,
       sandbox: 'more markets, from 2030',
       raw_history: 'from 2030', vendor_discount: 10,
       share: 30, recommended: true,
@@ -101,7 +100,7 @@ export const CATALOGO: readonly PianoCatalogo[] = [
     tagline: 'Everything in Professional. Plus real-time.',
     monthlyCents: 20000, annualCents: 200000, currency: 'EUR',
     features: {
-      can_publish: true, privacy: true, discount: 20,
+      can_publish: true, discount: 20,
       sandbox: 'extended, from 2030',
       raw_history: 'from 2030', vendor_discount: 10,
       realtime: 'from 2032', data_addons: 'per market',
@@ -118,7 +117,7 @@ export const CATALOGO: readonly PianoCatalogo[] = [
     tagline: 'For advisers and boutiques. On your servers.',
     monthlyCents: 0, annualCents: 800000, currency: 'EUR',
     features: {
-      can_publish: true, privacy: true, discount: 20,
+      can_publish: true, discount: 20,
       sandbox: 'extended, from 2030',
       raw_history: 'from 2030', vendor_discount: 10,
       realtime: 'from 2032', data_addons: 'per market',

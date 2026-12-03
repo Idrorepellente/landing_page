@@ -17,7 +17,7 @@
  *
  *     tier 0   Gratuito (predefinito)   l'app intera; marketplace: sfoglia,
  *                                       scarica, compra
- *     tier 1   Pro                      privacy totale, vende sul marketplace
+ *     tier 1   Pro                      vende sul marketplace
  *     tier 2   Professional             + storico grezzo, 30% del generato
  *     tier 3   Quant                    + real-time, add-on dati a parte
  *     tier 4   Desk                     5 postazioni, sui server dello studio;
@@ -61,7 +61,7 @@ export type Piano = {
   monthlyCents: number;
   annualCents: number;
   currency: string;
-  /** I fatti del piano (privacy, sconto, sandbox, quota…), per la tabella. */
+  /** I fatti del piano (vendita, sconto, sandbox, quota…), per la tabella. */
   features: Record<string, any>;
   active: boolean;
   /** I prezzi segnaposto, da cambiare prima di aprire: lo dice il pannello. */

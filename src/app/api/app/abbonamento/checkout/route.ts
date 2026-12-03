@@ -70,9 +70,8 @@ async function gestisci(req: NextRequest) {
   const admin = await isAdminCompleto(auth.email, pool);
 
   // ── A MARKETPLACE CHIUSO NON SI VENDONO ABBONAMENTI ──────────────────
-  // I piani a pagamento aprono dopo la beta, come dice il sito: privacy,
-  // vendita sul marketplace, quota sul generato e dati arrivano con
-  // l'apertura. Incassare prima sarebbe vendere un servizio che non si
+  // I piani a pagamento aprono dopo la beta, come dice il sito: vendita sul
+  // marketplace, quota sul generato e dati arrivano con l'apertura. Incassare prima sarebbe vendere un servizio che non si
   // eroga — e in ambiente LIVE sarebbe denaro vero da rimborsare.
   //
   // L'amministratore passa, e serve: e' l'unico modo di provare il circuito

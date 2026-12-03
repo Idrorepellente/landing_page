@@ -77,6 +77,47 @@ export async function venditeAttive(pool?: any): Promise<boolean> {
   return !(await marketplaceBloccato(pool));
 }
 
+// ---------------------------------------------------------------------------
+//  LA RACCOLTA DEGLI ARTEFATTI (lib/raccolta.ts)
+// ---------------------------------------------------------------------------
+
+const CHIAVE_RACCOLTA = 'artifact_collection';
+
+/**
+ * L'app manda al sito gli artefatti di chi ha fatto l'accesso?
+ *
+ * Riga assente = SPENTA: si raccoglie solo dopo che un amministratore l'ha
+ * accesa dal pannello. In caso di errore risponde spenta, per lo stesso
+ * motivo del lucchetto: se il database non risponde non si sa, e salvare il
+ * codice di qualcuno per sbaglio non si disfa, mentre un caricamento saltato
+ * si rifa' al backtest successivo.
+ */
+export async function raccoltaAttiva(pool?: any): Promise<boolean> {
+  const db = pool || getPool();
+  try {
+    const r = await db.query(
+      `SELECT valore FROM "AppSetting" WHERE chiave = $1 LIMIT 1`, [CHIAVE_RACCOLTA]);
+    return String(r.rows[0]?.valore ?? '').toLowerCase() === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Accende o spegne la raccolta. Ritorna lo stato dopo la scrittura. */
+export async function impostaRaccolta(attiva: boolean, chi: string,
+                                      pool?: any): Promise<boolean> {
+  const db = pool || getPool();
+  await db.query(
+    `INSERT INTO "AppSetting"(chiave, valore, "updatedBy")
+     VALUES ($1, $2, $3)
+     ON CONFLICT (chiave) DO UPDATE SET
+       valore = EXCLUDED.valore,
+       "updatedAt" = NOW(),
+       "updatedBy" = EXCLUDED."updatedBy"`,
+    [CHIAVE_RACCOLTA, attiva ? 'true' : 'false', chi]);
+  return attiva;
+}
+
 /** Messaggio unico per chi prova a CARICARE a marketplace chiuso. */
 export const MARKETPLACE_CHIUSO = {
   error: 'the marketplace is closed',

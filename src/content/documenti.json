@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3194,
-      "sha256": "df21fd2e2772eb7ecc3b0fe8790f568f7065ae7732553ba9dd699fea81c0d0da",
-      "byte": 150327
+      "righe": 3237,
+      "sha256": "82712c909d1f6437ee237e8959f36b01f271249af74c5947838a7a7919fc8e8c",
+      "byte": 152688
     },
     {
       "chiave": "strategy_blueprint",
@@ -89,9 +89,9 @@
       "file": "/docs/agent/overlays/OVERLAY_TEMPLATE.md",
       "uso": "scrivere un overlay di esposizione",
       "usoEn": "writing an exposure overlay",
-      "righe": 219,
-      "sha256": "57215fb08173471dc13b81399af1640589a8d8fbcddcf11606a77be716c77454",
-      "byte": 9377
+      "righe": 220,
+      "sha256": "30737ef3b2422deac850e6e4b932573d4960ef55a2e9400437783dd796d29b0c",
+      "byte": 9432
     },
     {
       "chiave": "metric",
@@ -136,6 +136,6 @@
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 88165
+    "byte": 89120
   }
 }

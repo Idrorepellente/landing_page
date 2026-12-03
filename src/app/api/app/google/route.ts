@@ -125,17 +125,19 @@ export async function GET(req: NextRequest) {
     }
 
     const pool = getPool();
-    // Durante la beta la porta di Google vale come quella con la password:
-    // entra solo chi e' ammesso, e nessun account nuovo nasce da qui (li crea
-    // il sistema, vedi lib/betaAccount.ts).
-    const beta = await betaAttiva(pool);
-    if (beta && !(await ammessoInBeta(pool, email))) {
-      return NextResponse.redirect(`${baseUrl(req)}/accesso?err=beta`);
-    }
     // Si cerca prima per `sub`: l'email può cambiare proprietario, il `sub` no.
     let r = await pool.query(
       'SELECT id, email FROM "User" WHERE "googleSub" = $1 LIMIT 1', [sub]);
     let user = r.rows[0];
+    // Durante la beta la porta di Google vale come quella con la password:
+    // entra ogni account che esiste (anche quello gia' collegato a Google
+    // che ora dichiara un altro indirizzo: il `sub` e' lo stesso), per il
+    // resto solo chi e' ammesso, e nessun account nuovo nasce da qui (li crea
+    // il sistema, vedi lib/betaAccount.ts). Prima di qualunque scrittura.
+    const beta = await betaAttiva(pool);
+    if (beta && !user && !(await ammessoInBeta(pool, email))) {
+      return NextResponse.redirect(`${baseUrl(req)}/accesso?err=beta`);
+    }
 
     if (!user) {
       // Stessa email con account già esistente: si collega, non si duplica.

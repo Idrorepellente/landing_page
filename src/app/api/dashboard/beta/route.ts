@@ -29,7 +29,7 @@ import { checkSecret } from '@/lib/dashApi';
 import { getPool } from '@/lib/pg';
 import { isAdminCompleto } from '@/lib/appToken';
 import {
-  betaAttiva, ammessoInBeta, tabellaBetaEsiste, conteggiBeta,
+  betaAttiva, ammessoInBeta, tabellaBetaEsiste, conteggiBeta, haUnAccount,
 } from '@/lib/beta';
 import {
   aggiungiDaPannello, anteprimaInvito, invitaLotto, invitaUno, linkValido,
@@ -94,13 +94,14 @@ export async function POST(req: NextRequest) {
       // l'accesso: c'e' qualcuno di ammesso, e fra questi ci sei tu?
       if (acceso) {
         const conteggi = await conteggiBeta(pool);
-        if (!conteggi.iscrizioni && !conteggi.inviti) {
+        if (!conteggi.iscrizioni && !conteggi.inviti && !conteggi.account) {
           return NextResponse.json({
             error: 'Nessun indirizzo è ammesso: aggiungine almeno uno prima '
                  + 'di attivare la beta.',
-            detail: 'Valgono sia le richieste raccolte dal form del sito sia '
-                  + 'gli account aggiunti qui. Con la beta attiva e nessuno '
-                  + 'ammesso, nessuno potrebbe più entrare.',
+            detail: 'Valgono gli account che esistono, le richieste raccolte '
+                  + 'dal form del sito e gli indirizzi aggiunti qui. Con la '
+                  + 'beta attiva e nessuno ammesso, nessuno potrebbe più '
+                  + 'entrare.',
           }, { status: 409 });
         }
         if (chiede && !(await ammessoInBeta(pool, chiede))) {
@@ -184,13 +185,16 @@ export async function POST(req: NextRequest) {
     if (azione === 'rimuovi') {
       // Togliere se stessi mentre la beta e' attiva: si controlla PRIMA, sulla
       // domanda vera — resteresti ammesso per qualche altra via? Un
-      // amministratore si', sempre; chi e' fra le richieste del sito anche.
+      // amministratore si', sempre; chi e' fra le richieste del sito anche; e
+      // chi ha un account, che togliendolo da qui resta (si cancella solo
+      // quello creato qui e mai invitato, che nessuno ha potuto aprire).
       if (chiede && email === chiede && await betaAttiva(pool)) {
         const admin = await isAdminCompleto(chiede, pool).catch(() => false);
         const richiesta = await pool.query(
           'SELECT 1 FROM beta_signups WHERE lower(email) = $1 LIMIT 1', [chiede])
           .then((r: any) => !!r.rows[0]).catch(() => false);
-        if (!admin && !richiesta) {
+        const account = await haUnAccount(pool, chiede);
+        if (!admin && !richiesta && !account) {
           return NextResponse.json({
             error: 'Non puoi togliere te stesso mentre la beta è attiva.',
             detail: 'Resteresti chiuso fuori, perché questo indirizzo non è '
@@ -208,7 +212,7 @@ export async function POST(req: NextRequest) {
           error: 'non era fra gli indirizzi aggiunti qui',
           detail: anche
             ? 'Questo indirizzo resta però ammesso: ha chiesto l\'accesso dal '
-              + 'form del sito, oppure è un amministratore.'
+              + 'form del sito, ha già un account, oppure è un amministratore.'
             : undefined,
         }, { status: 404 });
       }

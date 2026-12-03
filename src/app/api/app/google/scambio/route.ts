@@ -80,26 +80,28 @@ export async function POST(req: NextRequest) {
 
     const pool = getPool();
 
+    let r = await pool.query(
+      'SELECT id, email, "displayName" FROM "User" WHERE "googleSub" = $1 LIMIT 1',
+      [sub]);
+    let user = r.rows[0];
+
     // ---- ACCESSO RISERVATO DURANTE LA BETA -------------------------------
-    // Il controllo sta PRIMA di guardare o creare l'utente, e prima stava
-    // dopo. Spostarlo non e' un riordino cosmetico: con il controllo a valle,
-    // un indirizzo non ammesso otteneva comunque una riga in "User" — creata
-    // qui sotto — e solo dopo si vedeva negare il token. Risultato: la beta
+    // Il controllo sta PRIMA di creare l'utente, e prima stava dopo.
+    // Spostarlo non e' un riordino cosmetico: con il controllo a valle, un
+    // indirizzo non ammesso otteneva comunque una riga in "User" — creata qui
+    // sotto — e solo dopo si vedeva negare il token. Risultato: la beta
     // chiudeva l'accesso ma lasciava aperta la REGISTRAZIONE, e il database si
     // riempiva di account che non servivano a nessuno e di cui nessuno sapeva
     // piu' il perche'.
     //
     // Google e' una porta d'ingresso diversa dalla password, e va chiusa
     // anch'essa: proteggere una sola delle due lascia l'altra spalancata.
+    // Entra comunque ogni account che esiste: anche quello gia' collegato a
+    // Google che ora dichiara un altro indirizzo (il `sub` e' lo stesso).
     const beta = await betaAttiva(pool);
-    if (beta && !(await ammessoInBeta(pool, email))) {
+    if (beta && !user && !(await ammessoInBeta(pool, email))) {
       return NextResponse.json(BETA_NON_AMMESSO, { status: 403 });
     }
-
-    let r = await pool.query(
-      'SELECT id, email, "displayName" FROM "User" WHERE "googleSub" = $1 LIMIT 1',
-      [sub]);
-    let user = r.rows[0];
 
     if (!user) {
       r = await pool.query(
@@ -127,9 +129,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Il controllo della beta e' gia' stato fatto sopra, sull'indirizzo
-    // dichiarato da Google e prima di creare qualunque cosa. Qui non si
-    // ricontrolla: l'indirizzo e' lo stesso.
+    // Il controllo della beta e' gia' stato fatto sopra, prima di creare
+    // qualunque cosa. Qui non si ricontrolla.
 
     return NextResponse.json({
       ok: true,

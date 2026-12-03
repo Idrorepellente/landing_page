@@ -7,6 +7,7 @@
     },
     "049fc2473ea2a9731605f4d7bb0cd7d3": {
       "admin": true,
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT \"artifactId\", \"ownerId\", machine, kind, name, sharpe, \"createdAt\" FROM app_auto_publish ORDER BY \"createdAt\" DESC LIMIT %s",
       "userParam": null
@@ -338,6 +339,7 @@
       "userParam": null
     },
     "b20ca380c150c06ad86587006debb4fa": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT \"artifactId\", \"ownerId\", machine, kind, name, sharpe, \"createdAt\" FROM app_auto_publish WHERE \"ownerId\" = %s ORDER BY \"createdAt\" DESC LIMIT %s",
       "userParam": 0
@@ -384,6 +386,7 @@
       "userParam": null
     },
     "c5772b9a377f0d6753db03a04acde433": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "CREATE TABLE IF NOT EXISTS app_auto_publish (\"artifactId\" text PRIMARY KEY, \"ownerId\" text, machine text, kind text NOT NULL, name text NOT NULL, sharpe numeric, \"createdAt\" timestamptz NOT NULL DEFAULT now())",
       "userParam": null
@@ -399,6 +402,7 @@
       "userParam": null
     },
     "cde7670cbd7271f1242d2e426e0cc84c": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "INSERT INTO app_auto_publish(\"artifactId\", \"ownerId\", machine, kind, name, sharpe) VALUES (%s, %s, %s, %s, %s, %s)",
       "userParam": 1

@@ -36,7 +36,8 @@ Allowed imports: the same as all artifact code, which runs in Lyra's sandbox
 scikit-learn estimators), the computational standard library (`math`,
 `statistics`, `typing`, `logging`, ...) and Lyra's SDK (`core.node_data`,
 `reporting.metrics`, ...). Forbidden: files (`open`, `pathlib`, `pd.read_*`),
-`os`, `sys`, network, `eval`/`exec`.
+`os`, `sys`, network (a local model is asked through `core.llm_locale.ask`),
+`eval`/`exec`.
 
 ## Conforming example
 

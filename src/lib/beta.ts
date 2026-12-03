@@ -17,8 +17,8 @@
  * nasce e non serve a niente è peggio di un rifiuto: resta nel database, e
  * nessuno sa più perché c'è.
  *
- * TRE FONTI DI AMMISSIONE, in quest'ordine
- * ----------------------------------------
+ * QUATTRO FONTI DI AMMISSIONE, in quest'ordine
+ * --------------------------------------------
  *   1. AMMINISTRATORI. Non si possono chiudere fuori, mai. Se l'unica lista
  *      fosse una tabella, basterebbe accendere la beta senza esserci dentro
  *      per restare chiusi fuori dal proprio pannello — e per riaprirlo
@@ -29,6 +29,11 @@
  *   3. `BetaAccess` — gli inviti aggiunti a mano dal pannello. Servono per chi
  *      non è passato dal form: un collaudatore, un partner, qualcuno invitato
  *      a voce.
+ *   4. GLI ACCOUNT CHE ESISTONO. La beta chiude le iscrizioni, non chi c'è
+ *      già: un account nato prima della beta, o creato dal sistema per una
+ *      richiesta, entra come sempre. Prima questa fonte non c'era, e chi
+ *      aveva un account da prima si vedeva rifiutare l'accesso con la
+ *      password giusta. Per chiudere fuori un account si cancella l'account.
  *
  * Sono in UNIONE, non in alternativa. Tenere solo la seconda avrebbe reso
  * decorativa la lista del pannello; tenere solo la terza avrebbe costretto a
@@ -47,7 +52,7 @@ import { getPool } from '@/lib/pg';
 import { isAdminCompleto } from '@/lib/appToken';
 
 /** Da dove viene l'ammissione di un indirizzo. */
-export type Fonte = 'admin' | 'signup' | 'invito' | null;
+export type Fonte = 'admin' | 'signup' | 'invito' | 'account' | null;
 
 /** Vero se la beta è attiva. Un errore vale come "spenta". */
 export async function betaAttiva(pool?: any): Promise<boolean> {
@@ -65,7 +70,7 @@ export async function betaAttiva(pool?: any): Promise<boolean> {
 }
 
 /**
- * Da quale delle tre fonti è ammesso questo indirizzo, oppure null.
+ * Da quale delle quattro fonti è ammesso questo indirizzo, oppure null.
  *
  * Si restituisce la FONTE e non un sì/no perché serve a due cose che un
  * booleano non copre: scrivere nel pannello da dove viene ciascun ammesso, e
@@ -97,7 +102,25 @@ export async function fonteAmmissione(pool: any, email: string): Promise<Fonte> 
     if (r.rows[0]) return 'invito';
   } catch { /* tabella assente */ }
 
+  // Un account che esiste. Per ultimo, cosi' il pannello continua a dire da
+  // quale lista viene chi e' anche nella beta.
+  if (await haUnAccount(db, e)) return 'account';
+
   return null;
+}
+
+/** Vero se c'e' un account con questo indirizzo. Un errore vale «no». */
+export async function haUnAccount(pool: any, email: string): Promise<boolean> {
+  const db = pool || getPool();
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return false;
+  try {
+    const r = await db.query(
+      'SELECT 1 AS x FROM "User" WHERE lower(email) = $1 LIMIT 1', [e]);
+    return !!r.rows[0];
+  } catch {
+    return false;
+  }
 }
 
 /** Vero se l'indirizzo può entrare. Chiamare solo con la beta attiva. */
@@ -125,10 +148,12 @@ export async function tabellaBetaEsiste(pool?: any): Promise<boolean> {
 }
 
 /** Quanti indirizzi sono ammessi, per fonte. Per il pannello. */
-export async function conteggiBeta(pool?: any): Promise<{ iscrizioni: number; inviti: number }> {
+export async function conteggiBeta(pool?: any):
+    Promise<{ iscrizioni: number; inviti: number; account: number }> {
   const db = pool || getPool();
   let iscrizioni = 0;
   let inviti = 0;
+  let account = 0;
   try {
     const r = await db.query('SELECT COUNT(*)::int AS n FROM beta_signups');
     iscrizioni = Number(r.rows[0]?.n || 0);
@@ -137,7 +162,11 @@ export async function conteggiBeta(pool?: any): Promise<{ iscrizioni: number; in
     const r = await db.query('SELECT COUNT(*)::int AS n FROM "BetaAccess"');
     inviti = Number(r.rows[0]?.n || 0);
   } catch { /* tabella assente */ }
-  return { iscrizioni, inviti };
+  try {
+    const r = await db.query('SELECT COUNT(*)::int AS n FROM "User"');
+    account = Number(r.rows[0]?.n || 0);
+  } catch { /* tabella assente */ }
+  return { iscrizioni, inviti, account };
 }
 
 // ===========================================================================
@@ -150,9 +179,10 @@ export async function conteggiBeta(pool?: any): Promise<{ iscrizioni: number; in
 /** Indirizzo NON ammesso: va chiesto l'accesso alla beta. */
 export const BETA_NON_AMMESSO = {
   error: 'This address is not admitted to the beta.',
-  detail: 'Lyra is in closed beta: only the addresses that requested it can '
-        + 'sign in. Request access on lyra-capital.it (Entra nella beta), or '
-        + 'ask whoever runs the beta to add you.',
+  detail: 'Lyra is in closed beta: only existing accounts and the addresses '
+        + 'that requested access can sign in. Request access on '
+        + 'lyra-capital.it (Entra nella beta), or ask whoever runs the beta to '
+        + 'add you.',
   code: 'beta_non_ammesso',
 };
 

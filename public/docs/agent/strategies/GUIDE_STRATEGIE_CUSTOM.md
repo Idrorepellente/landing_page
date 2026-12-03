@@ -3104,8 +3104,9 @@ Lyra checks it three times:
   `indicator_series`, `exports_of`, `serie_da_codice`, `valori_pit`,
   `IndicatorError`, `native_indicator`, `NativeIndicator`),
   `core.indicator_pool` (`IndicatorPool`, `INDICATOR_REGISTRY`),
-  `core.node_data` (`data_series`, `custom_series`, `daily_counts`,
-  `data_available`, `FIELDS`), `data.loader` (`load_universe`,
+  `core.node_data` (`data_series`, `custom_series`, `custom_rows`,
+  `daily_counts`, `data_available`, `FIELDS`), `core.llm_locale` (`ask`,
+  `models`: the local models, see below), `data.loader` (`load_universe`,
   `load_fx_pair`, `decompose_fx_pair`, `load_policy_rates`,
   `load_policy_rates_universe`, `compute_pair_carry`, `load_equity_intraday`,
   `load_equity_intraday_universe`, `resample_to_tf`; never `cache_dir=`),
@@ -3164,11 +3165,53 @@ fundamentals, macro series, categories created on the Data page) are declared
 in the descriptor (`required_external_data=[...]`) and read with
 `core.node_data.data_series` / `custom_series` / `daily_counts`, by category
 and never by path: the system downloads them, and the product page lists them
-for a buyer. `data_available(kind, field, symbol)` says whether a source has
+for a buyer. `custom_rows(category, field, file)` gives a column of a category
+file at **its own** timestamps, not aligned to the strategy's bars: for a
+series computed at its own frequency (the averages of an hourly index under an
+M15 strategy, a median over the last five days of hourly bars), where
+`custom_series` would count every hour four times and add the hours in which
+the index does not trade. Inside a runner it includes the rows that arrived
+live (`data/live`); the strategy uses at a decision only the rows already
+known then. `data_available(kind, field, symbol)` says whether a source has
 values (`data_series` never fails: without data it returns zeros). A feed of
 its own comes from a **data port** (`data_port.py`, see above): the only file
 allowed to use the network and Lyra's `data.*` modules, and to write — only
 under `data/`. A data port is not published on the marketplace.
+
+**Local models (Ollama).** Artifact code may ask a model running on the
+user's computer — read a headline, classify a text, give a view — through
+`core.llm_locale`, the one door to the network it has:
+
+```python
+import json
+from core.llm_locale import ask, models
+
+view = ask(f"Headline: {title}\nIs it good news for the euro?",
+           model="llama3.1:8b",
+           system='Answer in JSON: {"view": "bullish" | "bearish" | "neutral"}',
+           json_format=True)
+if view is not None:                     # None: Ollama off, model not installed
+    view = json.loads(view)["view"]
+```
+
+- `ask(prompt, *, model, system="", json_format=False, temperature=0.0,
+  seed=0, max_tokens=512, timeout=300.0, cache=True)` returns the model's
+  text or `None`; it never raises because Ollama is off, the model is missing
+  or the answer is late (wrong arguments do raise). `prompt`, `model` and
+  `system` must be plain `str`.
+- `models()` lists the installed models (`[]` when Ollama does not answer).
+- Lyra talks to its own Ollama (`QUANTSYS_OLLAMA_HOST` or `OLLAMA_HOST`,
+  otherwise `127.0.0.1:11434`), only to generate and to list the models:
+  never pull, push, create or delete.
+- **Every answer is remembered** by content (model, prompt, system, format and
+  options) in `output/cache_llm/`: a backtest run again gets the same answers
+  without asking the model, even with Ollama off, and the live, replaying the
+  history, finds the backtest's answers. `cache=False` asks again. With
+  `temperature=0` and a fixed `seed` the model itself answers the same way to
+  the same question.
+- A backtest asks once per question: ask on events (a new headline, a
+  release), not on every bar, and build the prompt from data known at the
+  decision.
 
 **A strategy with bypass** receives in `build(params, checkpoint)` an object
 with `checkpoint.step(key, compute)` and `checkpoint.progress(done, total,

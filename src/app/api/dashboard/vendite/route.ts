@@ -37,13 +37,20 @@ export async function GET(req: NextRequest) {
   await assicuraCatalogo(pool);
   const bloccato = await marketplaceBloccato(pool);
 
+  // «In vetrina» con lo stesso filtro della vetrina dell'app
+  // (dashboard/web_db.py, marketplace_list): pubblico, pubblicato, con un
+  // autore che esiste ancora. Contare tutte le righe di "Artifact" metteva
+  // nel numero anche i caricamenti privati e quelli ritirati dalla vetrina,
+  // e il pannello annunciava artefatti che nessuno poteva vedere.
   let inVendita = 0;
   let pubblicati = 0;
   try {
     const r = await pool.query(
-      `SELECT COUNT(*) FILTER (WHERE "isForSale" = TRUE)::int AS vendita,
-              COUNT(*)::int                                   AS tutti
-         FROM "Artifact"`);
+      `SELECT COUNT(*) FILTER (WHERE COALESCE(a."isForSale", FALSE))::int AS vendita,
+              COUNT(*)::int                                             AS tutti
+         FROM "Artifact" a
+         JOIN "User" u ON u.id = a."ownerId"
+        WHERE a."isPublic" = TRUE AND a."publishedAt" IS NOT NULL`);
     inVendita = Number(r.rows[0]?.vendita || 0);
     pubblicati = Number(r.rows[0]?.tutti || 0);
   } catch { /* tabella assente */ }
@@ -114,25 +121,12 @@ export async function POST(req: NextRequest) {
                 + 'that does not exist. ' + spiegaSchema(),
         }, { status: 409 });
       }
-
-      // ── NE' SENZA UN CONTO CHE INCASSI ───────────────────────────────
-      // Aprire mentre nessun autore ha collegato un conto significa mostrare
-      // prezzi che non si possono pagare: il compratore arriva al checkout e
-      // trova un errore. Meglio dirlo qui.
-      let conti = 0;
-      try {
-        const r = await pool.query(
-          `SELECT COUNT(*)::int AS n FROM "SellerAccount"
-            WHERE status = 'active' OR "payoutsEnabled" = TRUE`);
-        conti = Number(r.rows[0]?.n || 0);
-      } catch { /* schema vecchio: non si blocca */ }
-      if (!conti) {
-        return NextResponse.json({
-          error: 'no author can receive payouts yet',
-          detail: 'Opening now would show prices nobody can be paid for. '
-                + 'Link a payout account first, from Profile.',
-        }, { status: 409 });
-      }
+      // Nessun requisito sui conti d'incasso degli autori: a chi non ne ha
+      // uno pensano gia' la pubblicazione (un prezzo senza conto viene
+      // rifiutato, market/publish) e il checkout. Bloccare qui l'apertura
+      // per tutti, perche' nessuno ha ancora un conto, era un vicolo cieco:
+      // un conto si collega per vendere, e senza marketplace aperto non si
+      // vende.
     }
 
     await impostaLucchetto(chiuso, chi, pool);
