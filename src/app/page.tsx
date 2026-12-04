@@ -23,7 +23,7 @@ export default function Page() {
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
       <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Caveat:wght@700&family=Kaushan+Script&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap"
         rel="stylesheet"
       />
       {/* Tema scelto prima di disegnare qualsiasi cosa, cosi' lo sfondo e' quello giusto fin dal primo frame */}

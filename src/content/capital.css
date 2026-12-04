@@ -5,7 +5,9 @@
    Piano di design:
    - Colore: la notte è nero con quattro grigi (oklch, senza tinta), il giorno è bianco. Il colore vive solo nelle
      immagini low-poly (notte/alba/bosco/rame/carta) e nei tag che gradano un numero.
-   - Tipo: Manrope 300 al posto di ABC Favorit Light, Kaushan Script al posto di Ed Nimpkish, Inter per il testo.
+   - Tipo: Inter per titoli e testo. La parola chiave e' nello stesso carattere, peso e maiuscole del testo che
+     la contiene, nel verde dell'accento (v4.35: niente piu' Caveat e Kaushan Script, che sembravano disegnati a mano).
+     Il marchio: Inter maiuscolo spaziato, LYRA semibold e CAPITAL regular.
      Ogni misura è in --px: un pixel su telefono, 1/1440 della finestra da 900px in su.
    - Layout: barra larga poi pillola; mosaico 6×3 con il claim nel vuoto della griglia; frase gigante fissa che si
      accende parola per parola; tre divisori a schermo intero su vetro, ognuno seguito da un contenitore bianco a
@@ -21,6 +23,7 @@
   --ink:oklch(100% 0 0);--ink-2:oklch(100% 0 0/.74);--ink-3:oklch(100% 0 0/.54);--spento:oklch(100% 0 0/.34);
   --blu:oklch(100% 0 0);--blu-su:oklch(88% 0 0);--blu-t:oklch(92% 0 0);--blu-velo:oklch(100% 0 0/.1);--su-blu:oklch(0% 0 0);
   --ombra-forte:oklch(0% 0 0/.8);
+  --acc-t:#2bb59a;   /* la parola chiave sul nero (8,6:1) */
 }
 .giorno,.sul-giorno{
   color-scheme:light;
@@ -29,14 +32,14 @@
   --ink:oklch(0% 0 0);--ink-2:oklch(0% 0 0/.72);--ink-3:oklch(0% 0 0/.52);--spento:oklch(0% 0 0/.26);
   --blu:oklch(12% 0 0);--blu-su:oklch(30% 0 0);--blu-t:oklch(22% 0 0);--blu-velo:oklch(0% 0 0/.06);--su-blu:oklch(100% 0 0);
   --ombra-forte:oklch(0% 0 0/.18);
+  --acc-t:#0f7d67;   /* la parola chiave sul bianco: lo stesso verde, piu' scuro (5,1:1) */
 }
 .giorno{background:var(--fondo);color:var(--ink)}
 .notte,.sul-giorno{color:var(--ink)}
 :root{
   --font:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;
   --serif:"Inter","Helvetica Neue",Helvetica,Arial,sans-serif;         /* v4.0: i titoli usano lo stesso Inter 300 della frase in home */
-  --acc-f:"Caveat","Segoe Print",cursive;--acc:#2bb59a;                  /* la parola evidenziata: Caveat 700 maiuscolo, verde acqua */
-  --accent:"Kaushan Script","Brush Script MT",cursive;                 /* → "Ed Nimpkish" con la licenza */
+  --acc:#2bb59a;                                                       /* il verde dell'accento: barre, pallini, nastri */
   --barra-h:60px;--sopra:calc(env(safe-area-inset-top,0px) + var(--barra-h) + 6px);--largo:1200px;--gutter:clamp(16px,4vw,40px);
   --sez:clamp(120px,11vw,184px);
   --px:1px;
@@ -64,8 +67,9 @@ h1,h2,h3,h4,p,ol,ul{margin:0}
 :root:not([data-lang="en"]) .l-en{display:none!important}
 :root[data-lang="en"] .l-it{display:none!important}
 
-/* la parola-accento: minuscola in un <em> dentro un titolo, esce come le maiuscole dello script */
-:is(h1,h2,h3,.titolo,.in-t,.fr-t,.ch-hook,.wk-t,.lp-t,.jn-ask,.eng-line,.mt-rimando-t) em,.acc{font-family:var(--acc-f);font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.01em;font-size:1.08em;line-height:.9;color:var(--acc)}
+/* la parola chiave: un <em> dentro un titolo. Stesso carattere, peso, grandezza e maiuscole del titolo, nel verde
+   dell'accento: si legge come parola chiave senza cambiare voce */
+:is(h1,h2,h3,.titolo,.in-t,.fr-t,.ch-hook,.wk-t,.lp-t,.jn-ask,.eng-line,.mt-rimando-t) em,.acc{font-style:normal;color:var(--acc-t)}
 
 /* ---------- teste di sezione ---------- */
 .giro,.wrap{width:min(var(--largo),100% - 2 * var(--gutter));margin-inline:auto}
@@ -114,8 +118,7 @@ h1,h2,h3,h4,p,ol,ul{margin:0}
 .barra.piena.sul-giorno .giro{background:oklch(100% 0 0/.95);box-shadow:inset 0 1px 0 oklch(100% 0 0/.9),0 0 0 1px oklch(0% 0 0/.08),0 18px 50px -20px oklch(0% 0 0/.25)}
 .marchio{display:inline-flex;align-items:center;gap:9px;padding-block:10px;white-space:nowrap;line-height:1;color:var(--ink)}
 .marchio svg{height:calc(20 * var(--px));width:auto;fill:currentColor;overflow:visible}
-.marchio .m1{font-family:var(--serif);font-weight:300;font-size:calc(19 * var(--px));letter-spacing:.14em}
-.marchio .m2{font-family:var(--accent);font-size:calc(21 * var(--px));text-transform:uppercase;letter-spacing:.01em;margin-left:-2px}
+.marchio .m1,.marchio .m2{font-family:var(--font);text-transform:uppercase;letter-spacing:.16em}
 .barra nav{margin-left:auto;display:flex;align-items:center;gap:4px}
 .barra nav a[data-voce]{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:calc(14 * var(--px));color:var(--ink-2);border-radius:999px;transition:color .2s}
 .barra nav a[data-voce].on,.barra nav a[data-voce][aria-current="page"]{color:var(--ink)}
@@ -163,7 +166,7 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 .loader .ld-col>b{display:block;font-weight:inherit;white-space:nowrap;color:oklch(80% 0 0);transition:color .3s var(--e-ui)}
 .loader .ld-col>b:not(:first-child){position:absolute;left:0;top:calc(var(--n,0) * 1.12em)}
 .loader .ld-col>b.on{color:oklch(0% 0 0)}
-.loader .ld-col em{font-family:var(--acc-f);font-weight:700;font-style:normal;text-transform:uppercase;font-size:1.08em;color:var(--acc)}
+.loader .ld-col em{font-style:normal;color:#0f7d67}
 
 /* ---------- il vetro scanalato (glass-field): la tela su cui disegna lo shader ---------- */
 .glass-field{position:absolute;inset:0;z-index:-1;width:100%;height:100%;display:block;background:radial-gradient(90% 70% at 50% 30%,#2a2a2a 0%,#0c0c0c 45%,#000 100%)}
@@ -212,9 +215,9 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 
 /* ---------- la frase grande quanto lo schermo · v3.8: stesso font, stile e comparsa della sezione "Perché" di Hopaway ----------
    Inter 300 · 66px a 1440 (47 su tablet 1024, 31 su smartphone 390) · interlinea 1.04 · tracking -.035em · #111318
-   parola-accento: Caveat 700 maiuscolo 1.08em nel colore d'accento · ogni parola sale di .6em e si accende (0.1 → 1)
+   parola chiave: stesso carattere della frase, nel verde dell'accento · ogni parola sale di .6em e si accende (0.1 → 1)
    le frasi entrano da 1/2.4 ed escono crescendo fino a 2.4 · etichetta in alto con il contatore, puntini in basso */
-.frase{position:relative;overflow-x:clip;--fr-k:clamp(.711px,100vw / 1440,1.333px);--fr-fs:calc(66 * var(--fr-k));--fr-w:min(calc(1120 * var(--fr-k)),100%);--fr-pad:calc(24 * var(--fr-k));--fr-ink:#111318;--fr-acc:#2bb59a;--fr-mut:#6B7280;background:#fff}
+.frase{position:relative;overflow-x:clip;--fr-k:clamp(.711px,100vw / 1440,1.333px);--fr-fs:calc(66 * var(--fr-k));--fr-w:min(calc(1120 * var(--fr-k)),100%);--fr-pad:calc(24 * var(--fr-k));--fr-ink:#111318;--fr-mut:#6B7280;background:#fff}
 @media (min-width:768px) and (max-width:1023px){.frase{--fr-k:calc(100vw / 1024);--fr-fs:calc(47 * var(--fr-k));--fr-w:88%}}
 @media (max-width:767px){.frase{--fr-k:min(1.25px,100vw / 390);--fr-fs:calc(31 * var(--fr-k));--fr-w:94%}}
 .fr-palco{height:400vh;height:400svh}
@@ -225,7 +228,7 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 .fr-seg{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;width:100%;margin:0}
 .fr-seg+.fr-seg{margin-top:.5em}
 .fr-p{display:inline-block;margin-right:.26em;transition:opacity .28s linear,transform .35s ease-out,filter .3s linear}
-.fr-p.fr-em{font-family:"Caveat",cursive;font-weight:700;text-transform:uppercase;font-size:1.08em;letter-spacing:.01em;color:var(--fr-acc)}
+.fr-p.fr-em{color:var(--acc-t)}
 .frase .fr-t em{font:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;line-height:inherit}
 .fr-vivo .fr-t{display:grid;align-items:center;justify-items:center}
 .frase.fr-vivo .fr-seg{grid-area:1/1;margin:0;opacity:0;transform:scale(.4167);transform-origin:50% 50%;will-change:transform,opacity;pointer-events:none;transition:opacity .22s linear,transform .26s ease-out}
@@ -420,7 +423,6 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 .piede-voci{display:flex;flex-wrap:wrap;justify-content:center;gap:.25em 1.1em;font-family:var(--serif);font-weight:300;font-size:var(--t-h2);line-height:1.12;letter-spacing:var(--track)}
 .piede-voci a{transition:color .2s var(--e-ui)}
 .piede-marchio{display:flex;justify-content:center;align-items:baseline;gap:.08em;margin:clamp(64px,8vw,120px) auto 0;font-family:var(--serif);font-weight:300;font-size:clamp(40px,12vw,180px);line-height:.8;letter-spacing:-.03em;white-space:nowrap}
-.piede-marchio em{font-family:var(--accent);font-style:normal;text-transform:uppercase;font-size:1.08em;letter-spacing:.01em}
 .piede-nota{margin-top:36px;font-size:calc(14 * var(--px));color:var(--ink-3);display:flex;flex-direction:column;gap:14px;align-items:center}
 .piede-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font-size:calc(13 * var(--px));color:var(--ink-3)}
 .piede-disc{max-width:90ch;margin:28px auto 0;font-size:calc(12.5 * var(--px));line-height:1.55;color:var(--spento);text-wrap:pretty}
@@ -929,8 +931,6 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 /* ===================== v3.5 · barra più snella ===================== */
 .marchio{gap:8px}
 .marchio svg{height:calc(17 * var(--px))}
-.marchio .m1{font-size:calc(16 * var(--px))}
-.marchio .m2{font-size:calc(18 * var(--px))}
 .barra:not(.piena) .giro{height:62px}
 .barra:not(.piena) nav a[data-voce]{font-size:calc(14 * var(--px));padding:0 11px}
 .barra nav a[data-voce]{font-size:calc(13.5 * var(--px));padding:0 10px;min-height:40px}
@@ -1107,6 +1107,7 @@ html[data-tema="chiaro"]{
   --ink:oklch(0% 0 0);--ink-2:oklch(0% 0 0/.72);--ink-3:oklch(0% 0 0/.52);--spento:oklch(0% 0 0/.26);
   --blu:oklch(12% 0 0);--blu-su:oklch(30% 0 0);--blu-t:oklch(22% 0 0);--blu-velo:oklch(0% 0 0/.06);--su-blu:oklch(100% 0 0);
   --ombra-forte:oklch(0% 0 0/.18);--velo:oklch(0% 0 0/.045);
+  --acc-t:#0f7d67;
 }
 /* le scene restano di notte: hero, funzionalità, DARWIN, barra sopra una scena */
 html[data-tema="chiaro"] :is(.rh,.st,.rs-dark:not(.rs-plans),.scena),
@@ -1117,6 +1118,7 @@ html[data-tema="chiaro"] .barra:not(.sul-giorno):not(.menu-aperto){
   --ink:oklch(100% 0 0);--ink-2:oklch(100% 0 0/.74);--ink-3:oklch(100% 0 0/.54);--spento:oklch(100% 0 0/.34);
   --blu:oklch(100% 0 0);--blu-su:oklch(88% 0 0);--blu-t:oklch(92% 0 0);--blu-velo:oklch(100% 0 0/.1);--su-blu:oklch(0% 0 0);
   --ombra-forte:oklch(0% 0 0/.8);--velo:oklch(100% 0 0/.06);
+  --acc-t:#2bb59a;
 }
 html[data-tema="chiaro"] ::selection{background:oklch(0% 0 0/.16)}
 /* bottoni e tag fuori dalle scene: come nelle sezioni giorno */
@@ -1674,7 +1676,7 @@ html[data-tema="chiaro"] .menu{background:oklch(100% 0 0/.985)}
 .vt-w{display:inline-block;overflow:clip;vertical-align:top;padding:.1em .06em .22em;margin:-.1em -.06em -.22em}
 .vt-w>span{display:inline-block;transform:translateY(112%);transition:transform 1.4s var(--e-out) calc(.08s + var(--i,0) * .07s)}
 .vt-h1.on .vt-w>span{transform:none}
-.vt-rot{position:relative;display:inline-block;white-space:nowrap;font-family:"Caveat",cursive;font-weight:700;text-transform:uppercase;font-size:1.08em;letter-spacing:.01em;color:#2bb59a;line-height:1}
+.vt-rot{position:relative;display:inline-block;white-space:nowrap;color:var(--acc-t);line-height:1}
 .vt-w.vt-wrot{overflow:visible;clip-path:inset(0 -60vw)}
 .vt-rprev{position:absolute;left:0;top:0;white-space:nowrap;opacity:0}
 .vt-rcur{display:inline-block;white-space:nowrap}
@@ -2161,7 +2163,6 @@ html.tic-js .tic.go{opacity:1;transform:none}
 }
 @media (min-width:861px) and (max-width:979px){
   .barra nav a[data-voce],.barra:not(.piena) nav a[data-voce]{font-size:12.5px;padding:0 6px}
-  .marchio .m1{font-size:14px}.marchio .m2{font-size:16px}
 }
 
 /* v4.0 · capitale in home: il tablet centrale un po' più piccolo (−12%) */
@@ -2329,9 +2330,12 @@ img.shot{display:block;width:100%;height:100%;object-fit:cover;object-position:l
 /* v4.7 · meno spazio fra l'ultima sezione di una pagina e il piede (Prezzi, FAQ e le altre pagine che finiscono con una sezione semplice) */
 .pagina > section.giro:last-child{padding-bottom:clamp(28px,3vw,44px) !important}
 
-/* v4.8 · marchio: LYRA nello stesso carattere di CAPITAL (pennello, maiuscolo), stessa grandezza a ogni larghezza */
-.marchio .m1{font-family:var(--accent);font-weight:400;font-size:calc(18 * var(--px));letter-spacing:.01em;text-transform:uppercase}
-@media (min-width:861px) and (max-width:979px){.marchio .m1{font-size:16px}}
+/* v4.35 · marchio: Inter maiuscolo spaziato, LYRA semibold e CAPITAL regular, stessa grandezza a ogni larghezza
+   (prima a pennello, Kaushan Script). Lo stesso marchio e' nella barra dell'app. */
+.marchio .m1,.marchio .m2{font-size:calc(15 * var(--px));line-height:1}
+.marchio .m1{font-weight:600}
+.marchio .m2{font-weight:400;margin-left:.3em}
+@media (min-width:861px) and (max-width:979px){.marchio .m1,.marchio .m2{font-size:13.5px}}
 
 /* v4.9 · Capitale: schermate dei passaggi, schema "chi fa cosa", icone del confronto. Forme morbide e arrotondate. */
 .cap-duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(24px,3.6vw,60px);align-items:center}
@@ -2375,15 +2379,15 @@ img.shot{display:block;width:100%;height:100%;object-fit:cover;object-position:l
 .cs-av svg.lyra-mk{stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
 
 /* v4.13 · DARWIN in arrivo: finché il link vero non c'è, la card lo dice chiaramente.
-   La scritta grande usa Caveat (lo stesso carattere delle parole evidenziate) e respira piano;
+   La scritta grande e' in Inter, dritta, nel verde dell'accento, e respira piano (v4.35: prima Caveat inclinato);
    il nastro in alto a destra è nel verde dell'accento; il pallino dell'etichetta pulsa. */
 .scheda.da-fare .pic{position:relative;isolation:isolate}
 .scheda.da-fare .pic svg{filter:saturate(.7) brightness(.72)}
 .sul-giorno .scheda.da-fare .pic svg{filter:saturate(.7) brightness(.9)}
-.scheda.da-fare .pic::before{content:"In arrivo";position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:8%;text-align:center;font:700 clamp(30px,calc(46 * var(--px)),56px)/.95 var(--acc-f);color:var(--acc);text-shadow:0 2px 14px oklch(0% 0 0/.55),0 0 26px rgba(43,181,154,.35);transform:rotate(-7deg);animation:cs-breathe 3s ease-in-out infinite;pointer-events:none}
+.scheda.da-fare .pic::before{content:"In arrivo";position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:8%;text-align:center;font:600 clamp(26px,calc(38 * var(--px)),46px)/1 var(--font);letter-spacing:-.02em;color:var(--acc);text-shadow:0 2px 14px oklch(0% 0 0/.55),0 0 26px rgba(43,181,154,.35);animation:cs-breathe 3s ease-in-out infinite;pointer-events:none}
 :root[data-lang="en"] .scheda.da-fare .pic::before{content:"Coming soon"}
 .scheda.da-fare .pic::after{content:"COMING SOON";position:absolute;top:0;right:0;z-index:3;width:190px;padding:7px 0;text-align:center;transform-origin:50% 50%;background:var(--acc);color:#06110d;font:700 10px/1 var(--font);letter-spacing:.18em;white-space:nowrap;transform:translate(31%,105%) rotate(45deg);box-shadow:0 8px 20px -8px oklch(0% 0 0/.7);pointer-events:none}
-@keyframes cs-breathe{0%,100%{opacity:.86;transform:rotate(-7deg) scale(1)}50%{opacity:1;transform:rotate(-7deg) scale(1.07);text-shadow:0 2px 14px oklch(0% 0 0/.55),0 0 34px rgba(43,181,154,.75)}}
+@keyframes cs-breathe{0%,100%{opacity:.86;transform:none}50%{opacity:1;transform:scale(1.04);text-shadow:0 2px 14px oklch(0% 0 0/.55),0 0 34px rgba(43,181,154,.75)}}
 .scheda.da-fare .ph{border:1px solid rgba(43,181,154,.55);background:rgba(43,181,154,.1);color:var(--acc);opacity:1;font-weight:600}
 .scheda.da-fare .ph::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--acc);animation:cs-dot 1.7s ease-out infinite}
 @keyframes cs-dot{0%{box-shadow:0 0 0 0 rgba(43,181,154,.75)}100%{box-shadow:0 0 0 10px rgba(43,181,154,0)}}
@@ -2400,7 +2404,7 @@ img.shot{display:block;width:100%;height:100%;object-fit:cover;object-position:l
 .cs-panel p{margin:0}
 .cs-eye{display:flex;align-items:center;gap:9px;font:600 11px/1.4 var(--font);letter-spacing:.14em;text-transform:uppercase;opacity:.78}
 .cs-eye::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--acc);animation:cs-dot 1.7s ease-out infinite}
-.cs-big{font:700 clamp(30px,3.6vw,46px)/1 var(--acc-f);color:var(--acc);text-shadow:0 0 22px rgba(43,181,154,.45)}
+.cs-big{font:600 clamp(28px,3.2vw,42px)/1.05 var(--font);letter-spacing:-.02em;color:var(--acc);text-shadow:0 0 22px rgba(43,181,154,.45)}
 .cs-sub{font:400 13.5px/1.45 var(--font);opacity:.82}
 @media (max-width:599px){.wk-pic.cap-hero img{object-position:50% 35%}.cs-panel{max-width:calc(100% - 28px);padding:12px 16px 13px;gap:4px}.cs-big{font-size:28px}.cs-sub{display:none}.wk-pic.cap-hero::after{width:200px;font-size:9px;padding:7px 0;transform:translate(31%,105%) rotate(45deg)}}
 @media (prefers-reduced-motion:reduce){.wk-pic.cap-hero::before,.cs-eye::before{animation:none}}
@@ -2417,7 +2421,7 @@ img.shot{display:block;width:100%;height:100%;object-fit:cover;object-position:l
 .beta-x svg{width:18px;height:18px}
 .beta-eye{margin:0 0 8px;font-size:calc(11 * var(--px));font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 .beta-box h2,.beta-box h3{margin:0 0 10px;font-size:calc(30 * var(--px));line-height:1.08;letter-spacing:-.025em;font-weight:500}
-.beta-box h2 em{font-family:var(--acc-f);font-style:normal;font-weight:700;color:var(--acc);text-transform:uppercase;font-size:1.1em}
+.beta-box h2 em{font-style:normal;color:var(--acc-t)}
 .beta-p{margin:0 0 18px;font-size:calc(15 * var(--px));line-height:1.5;color:var(--ink);opacity:.78}
 .beta-form{display:grid;gap:12px}
 .beta-form label{display:grid;gap:6px;font-size:calc(13 * var(--px));font-weight:600}
@@ -2457,7 +2461,7 @@ html[data-tema="chiaro"] .rm-p-top{background:radial-gradient(120% 150% at 100% 
 .rm-p-ic svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .rm-p-top .rm-p-ic{background:oklch(100% 0 0/.07);color:var(--acc)}
 .rm-p-top h3{font-family:var(--serif);font-weight:400;font-size:clamp(30px,calc(44 * var(--px)),54px);line-height:1.02;letter-spacing:-.035em;color:#fff;text-wrap:balance}
-.rm-p-top h3 em{font-family:var(--acc-f);font-style:normal;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.01em;font-size:1.06em}
+.rm-p-top h3 em{font-style:normal;color:var(--acc)}
 .rm-p-top .rm-p-txt>p{font-size:max(15px,calc(16.5 * var(--px)));line-height:1.5;color:var(--ink-2);max-width:32em;text-wrap:pretty}
 .rm-p-top .mt-chips{margin-top:auto;padding-top:10px}
 .rm-p-top .mt-chips li{background:var(--velo)}
