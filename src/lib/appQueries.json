@@ -12,6 +12,12 @@
       "sql": "SELECT \"artifactId\", \"ownerId\", machine, kind, name, sharpe, \"createdAt\" FROM app_auto_publish ORDER BY \"createdAt\" DESC LIMIT %s",
       "userParam": null
     },
+    "05eaee023b5d07f805224f133afb48fd": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "DELETE FROM app_feedback RETURNING id",
+      "userParam": null
+    },
     "06e415a8643540bfc1b9a31fea8ec3f1": {
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.subtitle, a.version, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.rating, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
@@ -91,11 +97,6 @@
       "sql": "UPDATE \"Artifact\" SET \"filesDigest\" = %s WHERE id = %s",
       "userParam": null
     },
-    "2893cea0e2aaa1a2a231834433912202": {
-      "source": "supporto_db.py",
-      "sql": "CREATE TABLE IF NOT EXISTS app_support_thread (id text PRIMARY KEY, \"userId\" text NOT NULL REFERENCES \"User\"(id) ON DELETE CASCADE, subject text NOT NULL, \"createdAt\" timestamptz NOT NULL DEFAULT now()); CREATE TABLE IF NOT EXISTS app_support_message (id text PRIMARY KEY, \"threadId\" text NOT NULL REFERENCES app_support_thread(id) ON DELETE CASCADE, \"userId\" text NOT NULL, \"isAdmin\" boolean NOT NULL, body text NOT NULL, \"readByUser\" boolean NOT NULL DEFAULT false, \"readByAdmin\" boolean NOT NULL DEFAULT false, \"createdAt\" timestamptz NOT NULL DEFAULT now()); CREATE INDEX IF NOT EXISTS app_support_message_thread ON app_support_message (\"threadId\", \"createdAt\")",
-      "userParam": null
-    },
     "2b22d75eafc72e0bbfc757c0d927ff22": {
       "source": "web_db.py",
       "sql": "SELECT 1 AS x FROM \"Purchase\" WHERE \"artifactId\" = %s AND \"buyerId\" = %s AND status IN ('paid','free') LIMIT 1",
@@ -144,12 +145,6 @@
     "3ecc8d20654d329a9142f39173a420e9": {
       "source": "web_db.py",
       "sql": "CREATE TABLE IF NOT EXISTS app_agent_chats (id text PRIMARY KEY, \"userId\" text NOT NULL, title text NOT NULL, context text, \"createdAt\" timestamptz NOT NULL DEFAULT now(), \"updatedAt\" timestamptz NOT NULL DEFAULT now())",
-      "userParam": null
-    },
-    "40c482a9bcdb3cd2a6b908a0e23231b8": {
-      "admin": true,
-      "source": "supporto_db.py",
-      "sql": "UPDATE app_support_message SET \"readByAdmin\" = TRUE WHERE \"threadId\" = %s AND NOT \"isAdmin\" AND NOT \"readByAdmin\"",
       "userParam": null
     },
     "40f675baa0e094b61ae46590e395291b": {
@@ -222,11 +217,6 @@
       "sql": "ALTER TABLE app_agent_chats ADD COLUMN IF NOT EXISTS context text",
       "userParam": null
     },
-    "69327a7cda99a83710fc4bcac4cbc51c": {
-      "source": "supporto_db.py",
-      "sql": "SELECT COUNT(*) AS n FROM app_support_message WHERE \"userId\" = %s AND \"isAdmin\" AND NOT \"readByUser\"",
-      "userParam": 0
-    },
     "6c91c440694131d85c24b3d9e81e428c": {
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET \"isPublic\" = FALSE, \"publishedAt\" = NULL, \"updatedAt\" = NOW() WHERE id = %s AND \"ownerId\" = %s",
@@ -276,12 +266,6 @@
     "7f1048f9a10bb16a6f8b30b70fef488c": {
       "source": "web_db.py",
       "sql": "UPDATE app_agent_chats SET title=%s, \"updatedAt\"=now() WHERE id=%s",
-      "userParam": null
-    },
-    "808c34767cd3eccfaa31949fb7101389": {
-      "admin": true,
-      "source": "supporto_db.py",
-      "sql": "SELECT id, \"isAdmin\", body, \"createdAt\", \"readByUser\", \"readByAdmin\" FROM app_support_message WHERE \"threadId\" = %s ORDER BY \"createdAt\"",
       "userParam": null
     },
     "88443406b2f07947bda49c286ac4831a": {
@@ -350,12 +334,6 @@
       "sql": "UPDATE app_agent_chats SET context=%s WHERE id=%s",
       "userParam": null
     },
-    "aeaa6b365626e2d5a2c25931c86ac244": {
-      "admin": true,
-      "source": "supporto_db.py",
-      "sql": "SELECT COUNT(*) AS n FROM app_support_message WHERE NOT \"isAdmin\" AND NOT \"readByAdmin\"",
-      "userParam": null
-    },
     "af8674941b30fb8b6b05abb878a9777e": {
       "source": "web_db.py",
       "sql": "SELECT c.id AS id, (SELECT COALESCE(u2.\"displayName\", u2.username, u2.email) FROM \"ConversationParticipant\" cp2 JOIN \"User\" u2 ON u2.id = cp2.\"userId\" WHERE cp2.\"conversationId\" = c.id AND cp2.\"userId\" <> %s LIMIT 1) AS other, (SELECT m.body FROM \"Message\" m WHERE m.\"conversationId\" = c.id ORDER BY m.\"createdAt\" DESC LIMIT 1) AS last_body, (SELECT m.\"createdAt\" FROM \"Message\" m WHERE m.\"conversationId\" = c.id ORDER BY m.\"createdAt\" DESC LIMIT 1) AS last_at FROM \"Conversation\" c JOIN \"ConversationParticipant\" cp ON cp.\"conversationId\" = c.id AND cp.\"userId\" = %s ORDER BY last_at DESC NULLS LAST",
@@ -365,11 +343,6 @@
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM \"Purchase\" WHERE \"artifactId\" = %s AND status IN ('paid','free')",
       "userParam": null
-    },
-    "b0c65d2c3642547ce79b44107b2b68d4": {
-      "source": "supporto_db.py",
-      "sql": "INSERT INTO app_support_thread (id, \"userId\", subject) VALUES (%s, %s, %s)",
-      "userParam": 1
     },
     "b20ca380c150c06ad86587006debb4fa": {
       "legacy": true,
@@ -413,21 +386,15 @@
       "sql": "INSERT INTO \"Feedback\"(id, subject, message, rating, \"userId\", \"createdAt\") VALUES (%s, %s, %s, %s, %s, now())",
       "userParam": 4
     },
-    "c04040523eae8ce148806c9743dfb56c": {
+    "c0fac4a355f2aaedc334e2410f950864": {
       "admin": true,
-      "source": "supporto_db.py",
-      "sql": "SELECT t.id, t.subject, t.\"createdAt\", u.email, u.username, u.\"displayName\", (SELECT m.body FROM app_support_message m WHERE m.\"threadId\" = t.id ORDER BY m.\"createdAt\" DESC LIMIT 1) AS \"lastBody\", (SELECT MAX(m.\"createdAt\") FROM app_support_message m WHERE m.\"threadId\" = t.id) AS \"lastAt\", (SELECT COUNT(*) FROM app_support_message m WHERE m.\"threadId\" = t.id AND NOT m.\"isAdmin\" AND NOT m.\"readByAdmin\") AS unread FROM app_support_thread t LEFT JOIN \"User\" u ON u.id = t.\"userId\" ORDER BY \"lastAt\" DESC NULLS LAST LIMIT 200",
+      "source": "web_db.py",
+      "sql": "DELETE FROM app_feedback WHERE id = %s RETURNING id",
       "userParam": null
     },
     "c27ed8dbe18e541bd842a418f340acf4": {
       "source": "web_db.py",
       "sql": "UPDATE \"PerformanceClaim\" SET status = 'reviewing'::claim_status WHERE id = %s",
-      "userParam": null
-    },
-    "c4f9159b88d577b69d68aeaa37f06bf6": {
-      "admin": true,
-      "source": "supporto_db.py",
-      "sql": "INSERT INTO app_support_message (id, \"threadId\", \"userId\", \"isAdmin\", body, \"readByUser\", \"readByAdmin\") SELECT %s, t.id, t.\"userId\", TRUE, %s, FALSE, TRUE FROM app_support_thread t WHERE t.id = %s RETURNING id, \"createdAt\"",
       "userParam": null
     },
     "c5772b9a377f0d6753db03a04acde433": {
@@ -494,11 +461,6 @@
       "sql": "SELECT 1 AS ok FROM \"ConversationParticipant\" WHERE \"conversationId\" = %s AND \"userId\" = %s LIMIT 1",
       "userParam": 1
     },
-    "e3fa0e4a1a43e6f2f978bd7654aa05c9": {
-      "source": "supporto_db.py",
-      "sql": "UPDATE app_support_message SET \"readByUser\" = TRUE WHERE \"threadId\" = %s AND \"userId\" = %s AND \"isAdmin\" AND NOT \"readByUser\"",
-      "userParam": 1
-    },
     "e6d9aa2f9510d8c9048f9c3b22340b9f": {
       "source": "web_db.py",
       "sql": "DELETE FROM app_agent_chats WHERE id=%s",
@@ -508,11 +470,6 @@
       "source": "web_db.py",
       "sql": "INSERT INTO \"ArtifactComment\"(id, \"artifactId\", \"userId\", body) VALUES (%s,%s,%s,%s)",
       "userParam": 2
-    },
-    "e938dca8ed9145d7bbe5d327ceba551f": {
-      "source": "supporto_db.py",
-      "sql": "SELECT t.id, t.subject, t.\"createdAt\", (SELECT m.body FROM app_support_message m WHERE m.\"threadId\" = t.id ORDER BY m.\"createdAt\" DESC LIMIT 1) AS \"lastBody\", (SELECT MAX(m.\"createdAt\") FROM app_support_message m WHERE m.\"threadId\" = t.id) AS \"lastAt\", (SELECT COUNT(*) FROM app_support_message m WHERE m.\"threadId\" = t.id AND m.\"isAdmin\" AND NOT m.\"readByUser\") AS unread FROM app_support_thread t WHERE t.\"userId\" = %s ORDER BY \"lastAt\" DESC NULLS LAST LIMIT 100",
-      "userParam": 0
     },
     "e9d366307c5e676ba808e0ddb4ccc4a8": {
       "source": "web_db.py",
@@ -538,16 +495,6 @@
       "source": "web_db.py",
       "sql": "SELECT m.\"claimId\" AS id, COUNT(*) AS n FROM \"ClaimMessage\" m WHERE m.\"isAdmin\" = TRUE AND m.\"readByUser\" = FALSE GROUP BY m.\"claimId\"",
       "userParam": null
-    },
-    "f7c14dc90d5ecb0c5318c66707a50878": {
-      "source": "supporto_db.py",
-      "sql": "INSERT INTO app_support_message (id, \"threadId\", \"userId\", \"isAdmin\", body, \"readByUser\", \"readByAdmin\") SELECT %s, t.id, t.\"userId\", FALSE, %s, TRUE, FALSE FROM app_support_thread t WHERE t.id = %s AND t.\"userId\" = %s RETURNING id, \"createdAt\"",
-      "userParam": 3
-    },
-    "fb6fa06dfa022b691f74517fcb7a96db": {
-      "source": "supporto_db.py",
-      "sql": "SELECT id, \"isAdmin\", body, \"createdAt\", \"readByUser\", \"readByAdmin\" FROM app_support_message WHERE \"threadId\" = %s AND \"userId\" = %s ORDER BY \"createdAt\"",
-      "userParam": 1
     },
     "ffffa48d616f1cd1e470f8ffa3ff98b7": {
       "source": "web_db.py",
