@@ -8,11 +8,13 @@
  *
  * Crea un database di prova su quel server Postgres (NON indicare quello del
  * sito), avvia `next start` su una porta libera e prova: senza accesso nulla;
- * la candidatura a mano parte qualunque siano i risultati, solo per strategie
- * e progetti e con i risultati; l'ultima versione prende il posto della
- * vecchia; l'automatico solo con il permesso e sopra le soglie (strette), e
- * le soglie non arrivano mai all'app; le soglie dal pannello; l'elenco e i
- * file per il pannello; un token revocato; un account cancellato.
+ * la candidatura a mano solo sopra le soglie (strette, senza bisogno del
+ * permesso dell'automatico: la domanda requisiti/ e il confronto rifatto
+ * alla candidatura), solo per strategie e progetti e con i risultati;
+ * l'ultima versione prende il posto della vecchia; l'automatico solo con il
+ * permesso e sopra le soglie, e le soglie non arrivano mai all'app; le soglie
+ * dal pannello; l'elenco e i file per il pannello; un token revocato; un
+ * account cancellato.
  */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -112,6 +114,7 @@ const stato = (tok) => richiesta('GET', '/api/app/candidature', { tok });
 const candida = (tok, artefatto, origine) =>
   richiesta('POST', '/api/app/candidature', { tok, corpo: { artefatto, origine } });
 const domanda = (tok, metrics) => richiesta('POST', '/api/app/candidature/verifica', { tok, corpo: { metrics } });
+const requisiti = (tok, metrics) => richiesta('POST', '/api/app/candidature/requisiti', { tok, corpo: { metrics } });
 const permesso = (tok, attiva) => richiesta('POST', '/api/app/candidature/consenso', { tok, corpo: { attiva } });
 const pannello = (metodo, corpo, query = '') =>
   richiesta(metodo, '/api/dashboard/candidature' + query, { corpo, segreto: SEGRETO_DASH });
@@ -134,7 +137,8 @@ try {
 
   console.log('\nA. Senza accesso nulla');
   for (const [m, p, c] of [['GET', '/api/app/candidature'], ['POST', '/api/app/candidature', {}],
-                           ['POST', '/api/app/candidature/verifica', {}], ['POST', '/api/app/candidature/consenso', {}]]) {
+                           ['POST', '/api/app/candidature/verifica', {}], ['POST', '/api/app/candidature/requisiti', {}],
+                           ['POST', '/api/app/candidature/consenso', {}]]) {
     const r = await richiesta(m, p, { corpo: c });
     verifica(r.st === 401, `${m} ${p} senza token: 401`, String(r.st));
   }
@@ -150,20 +154,37 @@ try {
            && r.d.totali.candidature === 0, 'il pannello: le soglie iniziali (Sharpe 2, CAGR 10%), nessuna candidatura',
            r.testo.slice(0, 200));
 
-  console.log('\nC. A mano: qualunque siano i risultati, solo strategie e progetti, con i risultati');
-  r = await candida(UNO, strategia('s1', 'x = 1', BASSI), 'manual');
+  console.log('\nC. A mano: solo sopra le soglie, solo strategie e progetti, con i risultati');
+  r = await requisiti(UNO, BASSI);
+  verifica(r.st === 200 && r.d.passa === false, 'la domanda di chi candida a mano: sotto le soglie no', r.testo);
+  r = await requisiti(UNO, { cagr: 0.1, sharpe: 2.0 });
+  verifica(r.d.passa === false, 'uguali alle soglie: no (il confronto è stretto)', r.testo);
+  r = await requisiti(UNO, ALTI);
+  verifica(r.d.passa === true && !('consenso' in r.d),
+           'sopra le soglie: sì, anche con l\'automatico spento', r.testo);
+  r = await requisiti(UNO, null);
+  verifica(r.st === 200 && r.d.passa === false, 'senza metriche: no', r.testo);
+  r = await candida(UNO, strategia('s0', 'x = 0', BASSI), 'manual');
+  verifica(r.st === 200 && r.d.candidata === false && r.d.requisiti === false
+           && !(await righe('u-uno')).length,
+           'una strategia sotto le soglie candidata a mano: rifiutata, e non si salva', r.testo);
+  r = await candida(UNO, strategia('s1', 'x = 1', ALTI), 'manual');
   let mie = await righe('u-uno');
   verifica(r.st === 200 && r.d.candidata === true && r.d.esito === 'nuova' && mie.length === 1
-           && mie[0].origin === 'manual' && mie[0].metrics.sharpe === 0.6,
-           'una strategia con risultati sotto le soglie: candidata a mano', r.testo);
-  r = await candida(UNO, strategia('s1', 'x = 1', BASSI), 'manual');
+           && mie[0].origin === 'manual' && mie[0].metrics.sharpe === 2.6,
+           'una strategia sopra le soglie: candidata a mano', r.testo);
+  r = await candida(UNO, strategia('s1', 'x = 1', ALTI), 'manual');
   verifica(r.d.esito === 'invariata', 'la stessa candidatura di nuovo: non cambia nulla', r.testo);
   const prima = (await righe('u-uno'))[0].updatedAt;
   await new Promise((x) => setTimeout(x, 30));
-  r = await candida(UNO, strategia('s1', 'x = 2', { cagr: 0.05, sharpe: 0.7 }), 'manual');
+  r = await candida(UNO, strategia('s1', 'x = 2', { cagr: 0.26, sharpe: 2.7 }), 'manual');
   mie = await righe('u-uno');
-  verifica(r.d.esito === 'aggiornata' && mie.length === 1 && mie[0].metrics.sharpe === 0.7 && +mie[0].updatedAt > +prima,
+  verifica(r.d.esito === 'aggiornata' && mie.length === 1 && mie[0].metrics.sharpe === 2.7 && +mie[0].updatedAt > +prima,
            'il codice cambiato: l\'ultima versione prende il posto della vecchia', r.testo);
+  r = await candida(UNO, strategia('s1', 'x = 3', BASSI), 'manual');
+  mie = await righe('u-uno');
+  verifica(r.d.candidata === false && mie.length === 1 && mie[0].metrics.sharpe === 2.7,
+           'una versione nuova sotto le soglie non prende il posto di quella candidata', r.testo);
   r = await candida(UNO, { ...strategia('s2', 'x', null) }, 'manual');
   verifica(r.st === 400 && /results/.test(r.d.error || ''), 'senza risultati: 400', r.testo);
   r = await candida(UNO, { kind: 'OVERLAY', name: 'o', files: [{ name: 'o.py', code: 'x' }], metrics: ALTI }, 'manual');
@@ -201,7 +222,8 @@ try {
   mie = await righe('u-uno');
   verifica(r.d.candidata === true && mie.find((x) => x.name === 'auto3')?.origin === 'auto',
            'sopra le soglie: candidata, «automatica»', r.testo);
-  const testi = [(await stato(UNO)).testo, (await domanda(UNO, ALTI)).testo, r.testo].join(' ');
+  const testi = [(await stato(UNO)).testo, (await domanda(UNO, ALTI)).testo, (await requisiti(UNO, BASSI)).testo,
+                 r.testo].join(' ');
   verifica(!/soglie|threshold/i.test(testi) && !/"sharpe":2[,}]/.test(testi),
            'nessuna risposta all\'app contiene le soglie', testi.slice(0, 160));
 
@@ -218,7 +240,7 @@ try {
 
   console.log('\nG. Un progetto: un artefatto solo, con i componenti');
   const progetto = {
-    kind: 'PROJECT', name: 'Misto', metrics: { cagr: 0.18, sharpe: 1.4 },
+    kind: 'PROJECT', name: 'Misto', metrics: { cagr: 0.18, sharpe: 2.4 },
     files: [{ name: 'project.json', code: '{"name":"Misto","streams":["s1","s9"]}' },
             { name: 'strategies/s1/strategy.py', code: 'x = 2' },
             { name: 'strategies/s9/strategy.py', code: 'y = 9' },

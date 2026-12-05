@@ -7,10 +7,13 @@
  *   POST  { artefatto: {kind, name, files, metrics}, origine: 'manual'|'auto' }
  *         → { ok, candidata, esito }
  *
- * Una candidatura a mano parte qualunque siano i risultati. Una automatica
- * vale solo con il permesso attivo e con CAGR e Sharpe sopra le soglie del
- * team; altrimenti risponde `candidata: false` senza salvare e senza dire
- * perché le metriche non bastano (le soglie restano qui).
+ * Tutte e due le strade valgono solo con CAGR e Sharpe sopra le soglie del
+ * team, e l'automatica anche solo con il permesso attivo. Altrimenti risponde
+ * `candidata: false` senza salvare (`requisiti: false` se sono le metriche a
+ * non bastare), senza dire di quanto: le soglie restano qui. L'app chiede
+ * prima con le sole metriche (requisiti/ e verifica/) e non manda il codice
+ * se la risposta e' no; il confronto si rifa' comunque, perche' l'app gira
+ * sulla macchina di chi la usa e quella domanda la puo' saltare.
  *
  * L'utente è quello del token; senza: 401.
  */
@@ -65,13 +68,11 @@ export async function POST(req: NextRequest) {
   if (!c.artefatto) return NextResponse.json({ error: c.motivo }, { status: 400 });
 
   try {
-    if (origine === 'auto') {
-      if (!(await consenso(pool, uid))) {
-        return NextResponse.json({ ok: true, candidata: false, consenso: false });
-      }
-      if (!passa(c.artefatto.metrics, await soglie(pool))) {
-        return NextResponse.json({ ok: true, candidata: false });
-      }
+    if (origine === 'auto' && !(await consenso(pool, uid))) {
+      return NextResponse.json({ ok: true, candidata: false, consenso: false });
+    }
+    if (!passa(c.artefatto.metrics, await soglie(pool))) {
+      return NextResponse.json({ ok: true, candidata: false, requisiti: false });
     }
     const esito = await salva(pool, uid, c.artefatto, origine);
     return NextResponse.json({ ok: true, candidata: true, esito });

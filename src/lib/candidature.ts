@@ -6,13 +6,16 @@
  * token):
  *
  *   - a mano, dalla pagina dello stream di una strategia o da quella di un
- *     progetto: parte qualunque siano i risultati;
+ *     progetto;
  *   - in automatico, se l'utente l'ha permesso dal Profilo: dopo un backtest o
- *     il salvataggio di un progetto, solo se CAGR e Sharpe superano le soglie
- *     che il team imposta dal pannello. Le soglie non escono di qui: l'app
- *     chiede «passa?» con le sole metriche (`passa`, api/app/candidature/
- *     verifica) e manda il codice solo se la risposta è sì; alla candidatura
- *     il confronto si rifà comunque.
+ *     il salvataggio di un progetto.
+ *
+ * Tutte e due solo se CAGR e Sharpe superano le soglie che il team imposta
+ * dal pannello. Le soglie non escono di qui: l'app chiede «passa?» con le
+ * sole metriche (`passa`: api/app/candidature/requisiti a mano,
+ * api/app/candidature/verifica per l'automatico, che vuole anche il
+ * permesso) e manda il codice solo se la risposta è sì; alla candidatura il
+ * confronto si rifà comunque.
  *
  * Si tiene l'ULTIMA VERSIONE candidata di ogni (utente, tipo, nome): una
  * candidatura nuova dello stesso artefatto prende il posto della vecchia. Un
