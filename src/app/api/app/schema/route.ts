@@ -43,6 +43,8 @@ const COLUMNS: [string, string][] = [
   ['files', 'JSONB'],
   ['rating', 'NUMERIC'],
   ['"isPublic"', 'BOOLEAN NOT NULL DEFAULT TRUE'],
+  // nascosto da un amministratore (moderazione): vedi nascondi_artefatto
+  ['"hiddenAt"', 'TIMESTAMPTZ'],
 ];
 
 async function enumName(pool: any): Promise<string | null> {

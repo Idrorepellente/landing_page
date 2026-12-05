@@ -33,6 +33,12 @@
       "sql": "SELECT context FROM app_agent_chats WHERE id=%s AND \"userId\"=%s",
       "userParam": 1
     },
+    "0cdd2fcd7718a137ca08e29f4adefa07": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "UPDATE \"Artifact\" SET \"hiddenAt\" = NULL, \"isPublic\" = TRUE, \"updatedAt\" = NOW() WHERE id = %s AND \"hiddenAt\" IS NOT NULL AND \"publishedAt\" IS NOT NULL RETURNING id",
+      "userParam": null
+    },
     "0d5721e99e038d49db91b6a2dc8f383b": {
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET description = COALESCE(%s, description), details = COALESCE(details, '{}'::jsonb) || %s::jsonb, \"updatedAt\" = NOW() WHERE id = %s AND \"ownerId\" = %s",
@@ -95,6 +101,12 @@
     "20dae02a6c79e67730f8ed3266906898": {
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET \"filesDigest\" = %s WHERE id = %s",
+      "userParam": null
+    },
+    "29eee4118bbc93b8a1e5e6102bfcfeb3": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "SELECT \"isPublic\", \"publishedAt\", \"hiddenAt\" FROM \"Artifact\" WHERE id = %s LIMIT 1",
       "userParam": null
     },
     "2b22d75eafc72e0bbfc757c0d927ff22": {
@@ -187,6 +199,12 @@
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.\"isPublic\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.downloads,0) AS downloads, a.likes, a.\"publishedAt\", (SELECT COUNT(*) FROM \"Purchase\" p WHERE p.\"artifactId\" = a.id AND p.status IN ('paid','free')) AS sales FROM \"Artifact\" a WHERE a.\"ownerId\" = %s ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
       "userParam": 0
     },
+    "59f545df2afa1edb810e9bc358eb656f": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "DELETE FROM \"Artifact\" a WHERE a.id = %s AND NOT EXISTS (SELECT 1 FROM \"License\" l WHERE l.\"artifactId\" = a.id) AND NOT EXISTS (SELECT 1 FROM \"Purchase\" p WHERE p.\"artifactId\" = a.id) RETURNING a.id",
+      "userParam": null
+    },
     "5a1b5fbbaacb1c9f8cf08088bd9584b2": {
       "source": "web_db.py",
       "sql": "SELECT \"windowDays\" FROM \"RefundPolicy\" ORDER BY \"validFrom\" DESC LIMIT 1",
@@ -195,6 +213,12 @@
     "5cc163d7ff8bdb3db7ed57c9d5481a19": {
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.language, a.tags, a.likes, a.\"createdAt\", COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE",
+      "userParam": null
+    },
+    "5ced151d62cdfb633b43bb203b32a399": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.code, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.version, a.subtitle, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.details, a.files, a.rating, a.\"hiddenAt\", COALESCE(u.\"displayName\", u.username, u.email) AS owner, u.username AS owner_username FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.id = %s AND a.\"hiddenAt\" IS NOT NULL AND a.\"publishedAt\" IS NOT NULL LIMIT 1",
       "userParam": null
     },
     "5d797f11d63d23eac704057b8913efd2": {
@@ -230,6 +254,12 @@
     "6d43c8d82b45022a045696443ee86626": {
       "source": "web_db.py",
       "sql": "UPDATE app_agent_chats SET \"updatedAt\"=now() WHERE id=%s",
+      "userParam": null
+    },
+    "725c81f9e25668f29b1f9f8664d1122e": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "UPDATE \"Artifact\" SET \"isPublic\" = FALSE, \"publishedAt\" = NULL, \"hiddenAt\" = NULL, \"updatedAt\" = NOW() WHERE id = %s RETURNING id",
       "userParam": null
     },
     "75060506f20aed80d214ea1e75afeeab": {
@@ -297,6 +327,12 @@
     "94ac9ee1d66f729e6a94ee9589ee8cb5": {
       "source": "web_db.py",
       "sql": "UPDATE \"PerformanceClaim\" SET status = %s::claim_status, \"adminNote\" = COALESCE(%s, \"adminNote\"), \"closedBy\" = %s, \"resolvedAt\" = NOW() WHERE id = %s",
+      "userParam": null
+    },
+    "9ee6d76d5e6b6da67ebb4999edad5c6c": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "SELECT COUNT(*) AS n FROM ( SELECT l.\"userId\" AS chi FROM \"License\" l WHERE l.\"artifactId\" = %s AND l.status::text = 'active' UNION SELECT p.\"buyerId\" AS chi FROM \"Purchase\" p WHERE p.\"artifactId\" = %s AND p.status IN ('paid','free')) t",
       "userParam": null
     },
     "a164bce8ad6f144ad7915a37274ceb86": {
@@ -397,10 +433,22 @@
       "sql": "UPDATE \"PerformanceClaim\" SET status = 'reviewing'::claim_status WHERE id = %s",
       "userParam": null
     },
+    "c2e9745de9340898c5eeed4186c3d10f": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "UPDATE \"Artifact\" SET \"hiddenAt\" = NOW(), \"isPublic\" = FALSE, \"updatedAt\" = NOW() WHERE id = %s AND \"hiddenAt\" IS NULL AND \"isPublic\" = TRUE AND \"publishedAt\" IS NOT NULL RETURNING id",
+      "userParam": null
+    },
     "c5772b9a377f0d6753db03a04acde433": {
       "legacy": true,
       "source": "web_db.py",
       "sql": "CREATE TABLE IF NOT EXISTS app_auto_publish (\"artifactId\" text PRIMARY KEY, \"ownerId\" text, machine text, kind text NOT NULL, name text NOT NULL, sharpe numeric, \"createdAt\" timestamptz NOT NULL DEFAULT now())",
+      "userParam": null
+    },
+    "cc1ba57b7862cb6b55a7f9ff6e4a6a58": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", a.\"hiddenAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.subtitle, a.version, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.rating, a.details->'datiAusiliari' AS dati_ausiliari, a.details->'equity' AS equity, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.\"hiddenAt\" IS NOT NULL AND a.\"publishedAt\" IS NOT NULL ORDER BY a.\"hiddenAt\" DESC LIMIT %s",
       "userParam": null
     },
     "cd086748fe7b25dd311b024c78c24131": {
@@ -424,6 +472,11 @@
       "source": "web_db.py",
       "sql": "SELECT a.id, a.\"ownerId\", a.kind::text AS kind, a.name, a.files, a.bundle, a.metrics, a.\"isPublic\", a.\"createdAt\", u.email, u.username, u.\"displayName\" FROM \"Artifact\" a LEFT JOIN \"User\" u ON u.id = a.\"ownerId\" ORDER BY a.\"createdAt\" DESC LIMIT %s",
       "userParam": null
+    },
+    "d1cf2ca61249a562f15ad5b98d094100": {
+      "source": "web_db.py",
+      "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.\"isPublic\", a.\"hiddenAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.downloads,0) AS downloads, a.likes, a.\"publishedAt\", (SELECT COUNT(*) FROM \"Purchase\" p WHERE p.\"artifactId\" = a.id AND p.status IN ('paid','free')) AS sales FROM \"Artifact\" a WHERE a.\"ownerId\" = %s ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
+      "userParam": 0
     },
     "d1ec54892d67d682432ec7ded684335b": {
       "source": "web_db.py",

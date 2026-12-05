@@ -61,6 +61,7 @@ async function gestisci(req: NextRequest) {
   const a = await pool.query(
     `SELECT a.id, a.name, a.summary, a."priceCents", a.currency, a."pricePeriod",
             a."isForSale", a."ownerId" AS "authorId", a.delivery::text AS delivery,
+            (COALESCE(a."isPublic", TRUE) AND a."publishedAt" IS NOT NULL) AS "inVetrina",
             s."providerRef" AS "sellerAcct", s."payoutsEnabled"
        FROM "Artifact" a
        LEFT JOIN "SellerAccount" s ON s."userId" = a."ownerId"
@@ -84,6 +85,17 @@ async function gestisci(req: NextRequest) {
     return NextResponse.json(
       { error: acquisto.error, detail: acquisto.detail, code: acquisto.codice },
       { status: 403 });
+  }
+
+  // ── E' IN VETRINA? ───────────────────────────────────────────────
+  // Si ottiene solo cio' che e' in vetrina: pubblicato e pubblico. Un
+  // artefatto ritirato dal suo autore, o nascosto da un amministratore
+  // (che spegne "isPublic"), sparisce dall'app; senza questo controllo
+  // bastava chiamare la rotta con il suo id per prenderlo lo stesso.
+  // Chi amministra passa, come per il lucchetto.
+  if (acquisto.via !== 'admin' && !art.inVetrina) {
+    return NextResponse.json(
+      { error: 'this artifact is not on the marketplace' }, { status: 404 });
   }
 
   // ── gratuito: licenza subito, nessun pagamento ──
