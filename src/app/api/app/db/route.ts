@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest, versioneValida, isAdmin, isAdminCompleto } from '@/lib/appToken';
+import { tokenFromRequest, versioneValida, amministratoreAttivo } from '@/lib/appToken';
 import { puoPubblicare } from '@/lib/abbonamenti';
 import manifest from '@/lib/appQueries.json';
 import { verificaCodice, fileDaPubblicazione, rifiuto, colonneArtefatto } from '@/lib/verificaCodice';
@@ -66,13 +66,13 @@ export async function POST(req: NextRequest) {
   // e' il controllo che rende utile cambiare la password dopo un furto.
   if (auth && !(await versioneValida(auth, getPool()))) {
     return NextResponse.json(
-      { error: 'access revoked: sign in again from the\'accesso' },
+      { error: 'access revoked: sign in again' },
       { status: 401 },
     );
   }
   if (!auth) {
     return NextResponse.json(
-      { error: 'token assente o scaduto: esegui di nuovo l\'accesso' },
+      { error: 'token missing or expired: sign in again' },
       { status: 401 },
     );
   }
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
 
   // Riservate agli amministratori: stessa risposta di una query inesistente,
   // perché sapere che un'operazione esiste ed è negata è già un'informazione.
-  if (def.admin && !(await isAdminCompleto(auth.email, getPool()))) {
+  if (def.admin && !(await amministratoreAttivo(auth.email, getPool()))) {
     return NextResponse.json({ error: 'action not allowed' }, { status: 403 });
   }
 
@@ -211,11 +211,13 @@ export async function POST(req: NextRequest) {
 /** Diagnostica: dice se il token è valido, senza rivelare altro. */
 export async function GET(req: NextRequest) {
   const auth = tokenFromRequest(req);
-  if (!auth) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!auth || !(await versioneValida(auth, getPool()))) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
   return NextResponse.json({
     ok: true,
     email: auth.email,
-    admin: await isAdminCompleto(auth.email, getPool()),
+    admin: await amministratoreAttivo(auth.email, getPool()),
     ops: Object.keys(OPS).length,
     version: (manifest as any).version ?? null,
   });

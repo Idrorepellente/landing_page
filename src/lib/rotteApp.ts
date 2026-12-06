@@ -6,7 +6,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { isAdminCompleto, tokenFromRequest, versioneValida } from '@/lib/appToken';
+import { amministratoreAttivo, tokenValido } from '@/lib/appToken';
 
 export type Chi = { uid: string; email: string; admin: boolean };
 
@@ -17,11 +17,12 @@ export class Rifiuto extends Error {
   }
 }
 
-/** Chi chiede, dal token; null se manca o non vale piu'. */
+/** Chi chiede, dal token; null se manca o non vale piu'. `admin`: puo' agire
+ *  da amministratore (nell'elenco e con la verifica in due passaggi). */
 export async function chiChiede(req: NextRequest, db: any): Promise<Chi | null> {
-  const auth = tokenFromRequest(req);
-  if (!auth || !(await versioneValida(auth, db))) return null;
-  return { uid: auth.uid, email: auth.email, admin: await isAdminCompleto(auth.email, db) };
+  const auth = await tokenValido(req, db);
+  if (!auth) return null;
+  return { uid: auth.uid, email: auth.email, admin: await amministratoreAttivo(auth.email, db) };
 }
 
 /** La risposta di una rotta: chi chiede, poi il lavoro; i rifiuti col loro codice. */

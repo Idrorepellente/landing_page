@@ -23,7 +23,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest, isAdminCompleto } from '@/lib/appToken';
+import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { marketplaceBloccato } from '@/lib/impostazioni';
 import {
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 }
 
 async function gestisci(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
 
   let body: any;
@@ -67,7 +67,7 @@ async function gestisci(req: NextRequest) {
   }
 
   const pool = getPool();
-  const admin = await isAdminCompleto(auth.email, pool);
+  const admin = await amministratoreAttivo(auth.email, pool);
 
   // ── A MARKETPLACE CHIUSO NON SI VENDONO ABBONAMENTI ──────────────────
   // I piani a pagamento aprono dopo la beta, come dice il sito: vendita sul

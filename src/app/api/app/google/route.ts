@@ -18,7 +18,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getPool } from '@/lib/pg';
 import { nomeUtenteLibero } from '@/lib/utenti';
-import { createToken, isConfigured } from '@/lib/appToken';
+import { isConfigured, tokenAccesso } from '@/lib/appToken';
 import { baseUrl } from '@/lib/stripe';
 import { betaAttiva, ammessoInBeta } from '@/lib/beta';
 
@@ -165,7 +165,7 @@ export async function GET(req: NextRequest) {
 
     // Il token dell'app viaggia nel frammento dell'indirizzo (#): i frammenti
     // non finiscono nei log del server né nell'intestazione Referer.
-    const token = createToken(String(user.id), String(user.email));
+    const token = await tokenAccesso(pool, String(user.id), String(user.email));
     const res = NextResponse.redirect(`${baseUrl(req)}/accesso#token=${token}`);
     res.cookies.delete('g_state');
     return res;

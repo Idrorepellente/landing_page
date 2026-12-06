@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -60,7 +60,7 @@ async function enumName(pool: any): Promise<string | null> {
 export async function POST(req: NextRequest) {
   // Serve un token valido: non e' un endpoint pubblico, ma non richiede
   // privilegi particolari — chi usa l'app deve poter pubblicare.
-  if (!tokenFromRequest(req)) {
+  if (!(await tokenValido(req, getPool()))) {
     return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
   }
 

@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getPool } from '@/lib/pg';
 import { nomeUtenteLibero } from '@/lib/utenti';
-import { createToken, isConfigured } from '@/lib/appToken';
+import { isConfigured, tokenAccesso } from '@/lib/appToken';
 import { betaAttiva, ammessoInBeta, BETA_NON_AMMESSO } from '@/lib/beta';
 import { motivoSenzaAccount } from '@/lib/betaAccount';
 
@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      token: createToken(String(user.id), String(user.email)),
+      token: await tokenAccesso(pool, String(user.id), String(user.email)),
       user: { id: user.id, email: user.email,
               displayName: user.displayName ?? nome, username: null },
     });

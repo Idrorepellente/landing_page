@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { dividiPagamento, idNuovo, masterKeyReady } from '@/lib/marketplace';
 import { puoAcquistare } from '@/lib/abbonamenti';
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 }
 
 async function gestisci(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
 
   let body: any;

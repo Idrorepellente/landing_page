@@ -8,11 +8,11 @@
  *
  * Stesso canale delle altre rotte del pannello (vendite, beta,
  * amministratori): il segreto della dashboard, che sta solo nell'ambiente di
- * chi amministra.
+ * chi sviluppa, o il token di un amministratore (lib/pannello.ts).
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
+import { autorizzaPannello, richiedente } from '@/lib/pannello';
 import { getPool } from '@/lib/pg';
 import { raccoltaAttiva, impostaRaccolta } from '@/lib/impostazioni';
 import { elenco, conFile } from '@/lib/raccolta';
@@ -21,9 +21,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   const pool = getPool();
   try {
     const ids = req.nextUrl.searchParams.get('ids');
@@ -49,15 +48,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   let b: any = {};
   try { b = await req.json(); } catch { /* vuoto */ }
   if (typeof b?.attiva !== 'boolean') {
     return NextResponse.json({ error: 'missing "attiva" (true or false)' }, { status: 400 });
   }
-  const chi = String(b?.richiedente || 'admin').trim().toLowerCase();
+  const chi = richiedente(accesso, b, 'admin');
   try {
     const attiva = await impostaRaccolta(b.attiva, chi, getPool());
     return NextResponse.json({ ok: true, attiva });

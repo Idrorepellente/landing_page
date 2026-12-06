@@ -14,7 +14,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { tokenFromRequest, isAdminCompleto } from '@/lib/appToken';
+import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
 import { getPool } from '@/lib/pg';
 import { marketplaceBloccato } from '@/lib/impostazioni';
 import {
@@ -26,7 +26,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) {
     return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
   }
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
     statoAbbonamento(auth.uid, pool),
     piani(pool),
     marketplaceBloccato(pool),
-    isAdminCompleto(auth.email, pool),
+    amministratoreAttivo(auth.email, pool),
     provaDisponibile(auth.uid, pool),
   ]);
 

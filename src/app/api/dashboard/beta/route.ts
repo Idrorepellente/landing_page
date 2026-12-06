@@ -8,7 +8,8 @@
  * chiunque ne modifichi una copia.
  *
  * Solo gli amministratori: la rotta vuole il segreto della dashboard, che non
- * viene distribuito con l'app (build/README.md). L'elenco contiene indirizzi
+ * viene distribuito con l'app (build/README.md), o il token personale di un
+ * amministratore (lib/pannello.ts). L'elenco contiene indirizzi
  * email di persone reali; le password non escono MAI da qui (solo dentro gli
  * inviti).
  *
@@ -25,7 +26,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
+import { autorizzaPannello, richiedente } from '@/lib/pannello';
 import { getPool } from '@/lib/pg';
 import { isAdminCompleto } from '@/lib/appToken';
 import {
@@ -44,9 +45,8 @@ export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   try {
-    if (!checkSecret(req)) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+    const accesso = await autorizzaPannello(req, getPool());
+    if (accesso instanceof NextResponse) return accesso;
     const pool = getPool();
     const st = await statoBeta(pool);
     const conteggi = await conteggiBeta(pool);
@@ -76,14 +76,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!checkSecret(req)) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+    const accesso = await autorizzaPannello(req, getPool());
+    if (accesso instanceof NextResponse) return accesso;
     let b: any = {};
     try { b = await req.json(); } catch { /* vuoto */ }
 
     const azione = String(b?.azione || '').trim();
-    const chiede = String(b?.richiedente || '').trim().toLowerCase();
+    const chiede = richiedente(accesso, b);
     const pool = getPool();
 
     if (azione === 'interruttore') {

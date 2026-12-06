@@ -107,6 +107,9 @@ for (const [id, email] of Object.values(UTENTI)) {
   await db.query(`INSERT INTO "User"(id, email, username, "passwordHash") VALUES ($1, $2, $1, 'x')`,
                  [id, email]);
 }
+// i poteri da amministratore valgono con la verifica in due passaggi accesa
+// (src/lib/amministratori.ts)
+await db.query(`UPDATE "User" SET "twoFactorMode" = 'email' WHERE email = $1`, [ADMIN]);
 const TOK = Object.fromEntries(Object.entries(UTENTI).map(([k, [id, email]]) => [k, token(id, email)]));
 
 // ------------------------------------------------------------- sito

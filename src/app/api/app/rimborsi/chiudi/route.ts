@@ -1,10 +1,11 @@
 /**
  * Chiudere una richiesta di rimborso (lib/rimborsi.ts):
  *
- *   POST { id, nota? }  → { status }  'withdrawn' per chi l'ha aperta,
- *                         'rejected' per chi amministra (la nota resta agli
- *                         atti e compare nella conversazione); 409 se e' gia'
- *                         chiusa
+ *   POST { id, nota? }  → { status, avvisato }  'withdrawn' per chi l'ha
+ *                         aperta, 'rejected' per chi amministra (la nota resta
+ *                         agli atti e compare nella conversazione); 409 se e'
+ *                         gia' chiusa. `avvisato`: e' partita l'email a chi
+ *                         l'ha aperta (la manda il sito)
  *
  * Il rimborso non passa da qui: api/market/refund.
  */

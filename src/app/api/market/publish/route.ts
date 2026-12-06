@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 import { cifraPacchetto, masterKeyReady, idNuovo } from '@/lib/marketplace';
 import { puoPubblicare } from '@/lib/abbonamenti';
 import { verificaCodice, fileDaPubblicazione, rifiuto } from '@/lib/verificaCodice';
@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
  * salvato a parte: e' cio' che la scheda prodotto puo' mostrare senza rischi.
  */
 export async function POST(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
 
   let body: any;

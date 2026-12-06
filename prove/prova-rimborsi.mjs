@@ -92,6 +92,10 @@ await db.query(
      ('u-uno', 'uno@prova.it', 'uno', 'x', 'Uno'),
      ('u-due', 'due@prova.it', 'due', 'x', 'Due')`);
 
+// i poteri da amministratore valgono con la verifica in due passaggi accesa
+// (src/lib/amministratori.ts)
+await db.query(`UPDATE "User" SET "twoFactorMode" = 'email' WHERE email = $1`, [ADMIN]);
+
 // le tabelle come le lasciano marketplace_garanzia.sql e marketplace_rimborsi.sql
 await db.query(`
   CREATE TYPE claim_status AS ENUM ('open', 'reviewing', 'accepted', 'rejected', 'withdrawn', 'cancelled');

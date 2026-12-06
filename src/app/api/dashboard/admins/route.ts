@@ -1,82 +1,44 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
 import { getPool } from '@/lib/pg';
+import { daEnv, elenco } from '@/lib/amministratori';
+import { autorizzaPannello, richiedente } from '@/lib/pannello';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * L'elenco degli amministratori, e chi puo' modificarlo.
+ * L'elenco degli amministratori, e chi puo' modificarlo (le tre origini e la
+ * regola delle revoche: src/lib/amministratori.ts).
  *
- * Tre origini, in ordine di autorita':
- *   SUPER_ADMIN    variabile d'ambiente. Non si tocca da qui: e' la chiave
- *                  che regge tutto il resto. Se fosse un dato, chiunque
- *                  entrasse nel database potrebbe nominarsi tale.
- *   ADMIN_EMAILS   variabile d'ambiente. Resta per compatibilita' con chi
- *                  gia' la usa.
- *   "AdminEmail"   tabella. Qui vivono quelli aggiunti dal pannello.
+ * Chi chiede: il segreto della dashboard, o il token di un amministratore
+ * (lib/pannello.ts). Per modificare l'elenco serve il super amministratore.
  */
-function daEnv(nome: string): string[] {
-  return (process.env[nome] || '')
-    .split(/[,;\s]+/)
-    .map((e) => e.trim().toLowerCase())
-    .filter((e) => e.includes('@'));
-}
-
-async function daTabella(): Promise<{ attivi: string[]; revocati: string[] }> {
-  try {
-    const r = await getPool().query(
-      'SELECT email, revocato FROM "AdminEmail" ORDER BY "addedAt" DESC');
-    return {
-      attivi: r.rows.filter((x: any) => !x.revocato)
-                    .map((x: any) => String(x.email).toLowerCase()),
-      revocati: r.rows.filter((x: any) => x.revocato)
-                      .map((x: any) => String(x.email).toLowerCase()),
-    };
-  } catch {
-    // La tabella puo' non esistere ancora: l'elenco delle variabili basta,
-    // e il pannello dira' che serve eseguire lo schema.
-    return { attivi: [], revocati: [] };
-  }
-}
-
 export async function GET(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
-  const super_ = daEnv('SUPER_ADMIN');
-  const env = daEnv('ADMIN_EMAILS');
-  const tab = await daTabella();
-
-  // La REVOCA vince sulla variabile d'ambiente, ma non sul super
-  // amministratore: quello resta comunque, altrimenti basterebbe una riga nel
-  // database per lasciare il sistema senza nessuno al comando.
-  const revocati = new Set(tab.revocati.filter((e) => !super_.includes(e)));
-  const admins = Array.from(new Set([...super_, ...env, ...tab.attivi]))
-    .filter((e) => !revocati.has(e));
-
+  const pool = getPool();
+  const accesso = await autorizzaPannello(req, pool);
+  if (accesso instanceof NextResponse) return accesso;
+  const e = await elenco(pool);
   return NextResponse.json({
     ok: true,
-    admins,
-    super: super_,
-    da_env: env.filter((e) => !revocati.has(e)),
-    da_tabella: tab.attivi,
-    revocati: Array.from(revocati),
-    configured: admins.length > 0,
+    admins: e.admins,
+    super: e.super,
+    da_env: e.daEnv,
+    da_tabella: e.daTabella,
+    revocati: e.revocati,
+    configured: e.admins.length > 0,
   });
 }
 
 /** Aggiunge o rimuove un amministratore. Solo il super amministratore. */
 export async function POST(req: NextRequest) {
   try {
-    if (!checkSecret(req)) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+    const accesso = await autorizzaPannello(req, getPool(), { soloSuper: true });
+    if (accesso instanceof NextResponse) return accesso;
     let b: any = {};
     try { b = await req.json(); } catch { /* vuoto */ }
 
-    const chiede = String(b?.richiedente || '').trim().toLowerCase();
+    const chiede = richiedente(accesso, b);
     const azione = String(b?.azione || '').trim();
     const bersaglio = String(b?.email || '').trim().toLowerCase();
 

@@ -2,22 +2,26 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/pg';
-import { createToken, isConfigured, tokenFromRequest } from '@/lib/appToken';
+import { isConfigured, tokenAccesso } from '@/lib/appToken';
 import { betaAttiva, BETA_ISCRIZIONI_CHIUSE } from '@/lib/beta';
-import { passwordCambiata } from '@/lib/betaAccount';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Creazione account e cambio password per l'app desktop.
+ * Creazione account per l'app desktop.
  *
  * L'hashing avviene sul server: l'app non maneggia mai `passwordHash`, né in
  * lettura né in scrittura. Le query che toccano quel campo sono infatti escluse
  * dall'elenco delle operazioni consentite (vedi appQueries.json).
  *
  *   POST { action: "register", email, username, password, displayName? }
- *   POST { action: "password", email, password }   + token valido dell'utente
+ *
+ * Il cambio di password non sta piu' qui (`action: "password"` risponde 410):
+ * bastava il token, senza la password di adesso e senza revocare le altre
+ * copie, e chi avesse rubato il token poteva cambiarla e chiudere fuori il
+ * titolare. Si cambia da Security (/api/app/security, con la password di
+ * adesso) o con il recupero (/api/app/verify, con il codice per email).
  */
 
 function cuid(): string {
@@ -40,6 +44,10 @@ export async function POST(req: NextRequest) {
   }
 
   const action = String(body?.action || 'register');
+  if (action === 'password') {
+    return NextResponse.json(
+      { error: 'Change the password from Settings, Security.' }, { status: 410 });
+  }
   const email = String(body?.email || '').trim().toLowerCase();
   const password = String(body?.password || '');
 
@@ -52,22 +60,6 @@ export async function POST(req: NextRequest) {
 
   try {
     const pool = getPool();
-
-    // ---------------------------------------------------------------- cambio
-    if (action === 'password') {
-      // solo il diretto interessato, e solo con un token valido
-      const auth = tokenFromRequest(req);
-      if (!auth || auth.email.toLowerCase() !== email) {
-        return NextResponse.json({ error: 'non autorizzato' }, { status: 401 });
-      }
-      const hash = await bcrypt.hash(password, 12);
-      await pool.query('UPDATE "User" SET "passwordHash" = $1 WHERE id = $2', [
-        hash,
-        auth.uid,
-      ]);
-      await passwordCambiata(pool, String(auth.uid));
-      return NextResponse.json({ ok: true });
-    }
 
     // ------------------------------------------------------------ iscrizione
     // ---- NIENTE ISCRIZIONI DURANTE LA BETA -------------------------------
@@ -101,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      token: createToken(id, email),
+      token: await tokenAccesso(pool, id, email),
       user: { id, email, username, displayName },
     });
   } catch (e: any) {

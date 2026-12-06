@@ -34,7 +34,7 @@
  * compreso. Metterli in un livello li avrebbe fatti scadere.
  */
 import { getPool } from '@/lib/pg';
-import { isAdminCompleto } from '@/lib/appToken';
+import { amministratoreAttivo } from '@/lib/appToken';
 import { marketplaceBloccato } from '@/lib/impostazioni';
 import { assicuraCatalogo, spiegaSchema } from '@/lib/allineaCatalogo';
 
@@ -389,7 +389,7 @@ export type Esito =
 export async function puoPubblicare(userId: string, email: string | undefined,
                                     pool?: any): Promise<Esito> {
   const db = pool || getPool();
-  if (await isAdminCompleto(email, db)) return { ok: true, via: 'admin' };
+  if (await amministratoreAttivo(email, db)) return { ok: true, via: 'admin' };
 
   if (await marketplaceBloccato(db)) {
     return {
@@ -437,7 +437,7 @@ export async function puoPubblicare(userId: string, email: string | undefined,
 export async function puoAcquistare(email: string | undefined,
                                     pool?: any): Promise<Esito> {
   const db = pool || getPool();
-  if (await isAdminCompleto(email, db)) return { ok: true, via: 'admin' };
+  if (await amministratoreAttivo(email, db)) return { ok: true, via: 'admin' };
   if (await marketplaceBloccato(db)) {
     return {
       ok: false, codice: 'locked',

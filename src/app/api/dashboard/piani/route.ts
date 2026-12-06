@@ -17,7 +17,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
+import { autorizzaPannello } from '@/lib/pannello';
 import { getPool } from '@/lib/pg';
 import { piani, PERIODI } from '@/lib/abbonamenti';
 import { assicuraCatalogo } from '@/lib/allineaCatalogo';
@@ -26,9 +26,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   const pool = getPool();
   const lista = await piani(pool);
   const catalogo = await assicuraCatalogo(pool);
@@ -59,9 +58,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   return NextResponse.json({
     error: 'prices are set in the site catalog',
     detail: 'Plans and prices come from src/lib/catalogo.ts in the site '

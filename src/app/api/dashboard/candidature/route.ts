@@ -5,12 +5,13 @@
  *   GET ?ids=a,b,c     → { artefatti }              quelle scelte, con i file
  *   POST { soglie: {sharpe, cagr}, richiedente } → { soglie }
  *
- * Stesso canale delle altre rotte del pannello: il segreto della dashboard.
+ * Stesso canale delle altre rotte del pannello: il segreto della dashboard o
+ * il token di un amministratore (lib/pannello.ts).
  * Le soglie si leggono e si scrivono solo da qui.
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
+import { autorizzaPannello, richiedente } from '@/lib/pannello';
 import { getPool } from '@/lib/pg';
 import { conFile, elenco, impostaSoglie, quantiConsensi, soglie } from '@/lib/candidature';
 
@@ -18,7 +19,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  if (!checkSecret(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   const pool = getPool();
   try {
     const ids = req.nextUrl.searchParams.get('ids');
@@ -45,10 +47,11 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!checkSecret(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   let b: any = {};
   try { b = await req.json(); } catch { /* vuoto */ }
-  const chi = String(b?.richiedente || 'admin').trim().toLowerCase();
+  const chi = richiedente(accesso, b, 'admin');
   try {
     const s = await impostaSoglie(getPool(), b?.soglie, chi);
     if (!s) {

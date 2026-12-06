@@ -14,7 +14,9 @@
  *   E. la ricevuta d'acquisto (api/market/webhook, evento firmato);
  *   F. il rimborso senza richiesta, intero e parziale (api/market/refund, Stripe finto);
  *   G. il rimborso da una richiesta: una sola email, l'esito;
- *   H. gli altri esiti di una richiesta (api/market/claim-esito);
+ *   H. gli altri esiti di una richiesta (api/market/claim-esito, per le app di prima);
+ *   H2. la chiusura dal sito (api/app/rimborsi/chiudi): respinta o ritirata,
+ *       l'email la manda il sito, senza il segreto della dashboard;
  *   I. nessuna email in italiano.
  */
 import { spawn } from 'node:child_process';
@@ -96,7 +98,7 @@ await db.query(fs.readFileSync(path.join(RADICE, 'prove', 'sql', 'utenti.sql'), 
 const hash = bcrypt.hashSync(PASSWORD, 4);
 await db.query(
   `INSERT INTO "User"(id, email, username, "passwordHash", "displayName", "twoFactorMode") VALUES
-     ('u-admin', '${ADMIN}', 'admin', $1, 'Admin', 'none'),
+     ('u-admin', '${ADMIN}', 'admin', $1, 'Admin', 'email'),     -- l'admin agisce con il secondo fattore
      ('u-uno', 'uno@prova.it', 'uno', $1, 'Uno', 'none'),
      ('u-due', 'due@prova.it', 'due', $1, 'Due', 'none'),
      ('u-tre', 'tre@prova.it', 'tre', $1, 'Tre', 'email'),
@@ -148,7 +150,8 @@ await db.query(`
 
   INSERT INTO "Artifact" (id, "ownerId", name) VALUES
     ('a-ricevuta', 'u-autore', 'Trend filter'), ('a-parziale', 'u-autore', 'Volatility band'),
-    ('a-richiesta', 'u-autore', 'Breakout signal'), ('a-esiti', 'u-autore', 'Mean reversion');
+    ('a-richiesta', 'u-autore', 'Breakout signal'), ('a-esiti', 'u-autore', 'Mean reversion'),
+    ('a-chiusura', 'u-autore', 'Kalman filter'), ('a-ritiro', 'u-autore', 'Pairs spread');
   INSERT INTO "Purchase" (id, "artifactId", "buyerId", "sellerId", "amountCents", status, "paidAt",
                           "providerRef", "feeCents", "netCents") VALUES
     ('p-ricevuta', 'a-ricevuta', 'u-due', 'u-autore', 4900, 'pending', NULL, NULL, 490, 4410),
@@ -157,7 +160,11 @@ await db.query(`
     ('p-richiesta', 'a-richiesta', 'u-uno', 'u-autore', 5900, 'paid', now() - interval '1 day',
      'pi_richiesta', 590, 5310),
     ('p-esiti', 'a-esiti', 'u-uno', 'u-autore', 1900, 'paid', now() - interval '1 day',
-     'pi_esiti', 190, 1710);
+     'pi_esiti', 190, 1710),
+    ('p-chiusura', 'a-chiusura', 'u-uno', 'u-autore', 2900, 'paid', now() - interval '1 day',
+     'pi_chiusura', 290, 2610),
+    ('p-ritiro', 'a-ritiro', 'u-uno', 'u-autore', 3900, 'paid', now() - interval '1 day',
+     'pi_ritiro', 390, 3510);
 `);
 
 // ------------------------------------------------------------- sito
@@ -256,7 +263,7 @@ try {
   verifica(r.st === 200 && m && m.oggetto === 'Lyra verification code' && codiceIn(m), 'il codice per attivarla',
            r.testo + ' ' + (m && m.oggetto));
   n = conteggio('uno.nuovo@prova.it');
-  r = await richiesta('POST', '/api/app/security', { tok: UNO, corpo: { action: '2fa_enable', mode: 'email', code: codiceIn(m) } });
+  r = await richiesta('POST', '/api/app/security', { tok: UNO, corpo: { action: '2fa_enable', mode: 'email', code: codiceIn(m), currentPassword: PASSWORD } });
   [m] = await attendiEmail('uno.nuovo@prova.it', n);
   verifica(r.st === 200 && m && m.oggetto === 'Two-step verification turned on', 'attivata: l\'avviso in inglese',
            r.testo + ' ' + (m && m.oggetto));
@@ -338,10 +345,30 @@ try {
            && respinta.testo.includes('the artifact remains yours'), 'respinta: con il motivo, l\'acquisto resta',
            respinta && respinta.testo.slice(0, 300));
 
+  console.log('\nH2. La chiusura dal sito: l\'email la manda il sito');
+  r = await richiesta('POST', '/api/app/rimborsi', { tok: UNO, corpo: { artifactId: 'a-chiusura',
+    testo: 'The Kalman filter lags the price by several bars on every instrument.' } });
+  const K = r.d.id;
+  n = conteggio('uno@prova.it');
+  r = await richiesta('POST', '/api/app/rimborsi/chiudi', { tok: AMM, corpo: { id: K, nota: 'The lag is the declared one.' } });
+  [m] = await attendiEmail('uno@prova.it', n);
+  verifica(r.st === 200 && r.d.status === 'rejected' && r.d.avvisato === true && m
+           && m.oggetto === 'Refund request declined — Kalman filter' && m.testo.includes('Reason: The lag is the declared one.'),
+           'respinta dal team: l\'email parte dal sito', r.testo + ' ' + (m && m.oggetto));
+  r = await richiesta('POST', '/api/app/rimborsi', { tok: UNO, corpo: { artifactId: 'a-ritiro',
+    testo: 'The spread never reverts to the mean on my data over the last month.' } });
+  const W = r.d.id;
+  n = conteggio('uno@prova.it');
+  r = await richiesta('POST', '/api/app/rimborsi/chiudi', { tok: UNO, corpo: { id: W } });
+  [m] = await attendiEmail('uno@prova.it', n);
+  verifica(r.st === 200 && r.d.status === 'withdrawn' && r.d.avvisato === true && m
+           && m.oggetto === 'Refund request withdrawn — Pairs spread',
+           'ritirata da chi l\'aveva aperta: anche', r.testo + ' ' + (m && m.oggetto));
+
   console.log('\nI. Nessuna email in italiano');
   const tutte = posta.messaggi;
   const italiane = tutte.map((x) => [x.oggetto, parteItaliana(x.oggetto + '\n' + x.testo)]).filter((x) => x[1]);
-  verifica(tutte.length === 16 && !italiane.length, `${tutte.length} email, nessuna con parole italiane`,
+  verifica(tutte.length === 18 && !italiane.length, `${tutte.length} email, nessuna con parole italiane`,
            italiane.map((x) => `«${x[0]}»: ${x[1]}`).join(' | '));
   const vecchiFormati = tutte.filter((x) => /\d,\d{2}(?!\d)\s*(€|EUR)|€\s*\d+,\d{2}(?!\d)/.test(x.testo));
   verifica(!vecchiFormati.length, 'importi scritti all\'inglese (€2.00, non 2,00 €)',

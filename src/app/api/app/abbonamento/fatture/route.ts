@@ -17,7 +17,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 import { stripeCall, configurato, ErroreStripe } from '@/lib/stripe';
 import { piani, TIER_MAX } from '@/lib/abbonamenti';
 
@@ -47,7 +47,7 @@ function iso(sec: any): string | null {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
 
   const pool = getPool();

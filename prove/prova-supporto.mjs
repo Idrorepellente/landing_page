@@ -83,6 +83,10 @@ await db.query(
      ('u-uno', 'uno@prova.it', 'uno', 'x', 'Uno'),
      ('u-due', 'due@prova.it', 'due', 'x', 'Due')`);
 
+// i poteri da amministratore valgono con la verifica in due passaggi accesa
+// (src/lib/amministratori.ts)
+await db.query(`UPDATE "User" SET "twoFactorMode" = 'email' WHERE email = $1`, [ADMIN]);
+
 // come le ha lasciate la versione del 5 dicembre, piu' le richieste di prima
 await db.query(`
   CREATE TABLE app_feedback (id text PRIMARY KEY, "userId" text, category text NOT NULL,

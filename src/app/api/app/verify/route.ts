@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
 import { getPool } from '@/lib/pg';
-import { createToken, isConfigured } from '@/lib/appToken';
+import { createToken, isConfigured, revocaTutti, tokenAccesso } from '@/lib/appToken';
 import { betaAttiva, ammessoInBeta, BETA_NON_AMMESSO, BETA_ISCRIZIONI_CHIUSE } from '@/lib/beta';
 import { nuovoId } from '@/lib/utenti';
 import { passwordCambiata } from '@/lib/betaAccount';
@@ -48,6 +48,10 @@ export const dynamic = 'force-dynamic';
  *
  * Una password scelta con il recupero rende inutile la prima password della
  * beta: la sua copia cifrata si cancella (passwordCambiata).
+ *
+ * Il recupero e' un cambio di password: come quello di Security, revoca ogni
+ * copia dell'app collegata all'account (chi l'avesse rubata resta fuori), e
+ * il token che si riceve qui ha la versione nuova.
  */
 
 const CODE_TTL_MIN = 20;
@@ -265,6 +269,7 @@ export async function POST(req: NextRequest) {
       let uid: string;
       let profile: { username: string | null; displayName: string | null } =
         { username: null, displayName: null };
+      let token: string;
 
       if (purpose === 'register') {
         const dup = await pool.query('SELECT id FROM "User" WHERE lower(email) = $1 LIMIT 1', [email]);
@@ -279,6 +284,7 @@ export async function POST(req: NextRequest) {
         await pool.query(
           'INSERT INTO "User"(id, email, username, "passwordHash", "displayName", "createdAt") VALUES ($1,$2,$3,$4,$5, now())',
           [uid, email, username, hash, displayName]);
+        token = await tokenAccesso(pool, uid, email);
       } else {
         const u = await pool.query(
           'SELECT id, username, "displayName" FROM "User" WHERE lower(email) = $1 LIMIT 1', [email]);
@@ -293,6 +299,7 @@ export async function POST(req: NextRequest) {
         await pool.query('UPDATE "User" SET "passwordHash" = $1 WHERE id = $2', [hash, uid]);
         // la prima password della beta, se c'era, non vale piu'
         await passwordCambiata(pool, uid);
+        token = createToken(uid, email, undefined, 'accesso', await revocaTutti(pool, uid));
       }
 
       await pool.query('DELETE FROM app_email_codes WHERE email = $1 AND purpose = $2', [email, purpose]);
@@ -300,7 +307,7 @@ export async function POST(req: NextRequest) {
       // dell'utente, non ripiegare sull'indirizzo email
       return NextResponse.json({
         ok: true,
-        token: createToken(uid, email),
+        token,
         user: { id: uid, email, ...profile },
       });
     }

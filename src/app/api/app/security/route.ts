@@ -1,16 +1,22 @@
 /**
  * Sicurezza dell'account: password, indirizzo email, verifica in due passaggi.
  *
- * Tutte le operazioni qui dentro richiedono un token valido E, dove ha senso,
- * la password attuale. Il motivo: una sessione aperta su un computer lasciato
- * incustodito non deve bastare a prendere possesso dell'account. Cambiare
- * password o indirizzo senza riconfermare chi sei renderebbe la sessione una
- * chiave permanente.
+ * Tutte le operazioni qui dentro richiedono un token valido (non revocato) E,
+ * dove ha senso, la password attuale. Il motivo: una sessione aperta su un
+ * computer lasciato incustodito, o un token rubato, non deve bastare a
+ * prendere possesso dell'account. Cambiare password o indirizzo, o accendere
+ * la verifica in due passaggi con la propria app di autenticazione, senza
+ * riconfermare chi sei renderebbe il token una chiave permanente.
+ *
+ * Cambiare la password e «Sign out everywhere» (disconnetti_tutto) revocano
+ * tutti i token dell'account, anche quello di chi chiede: l'app torna
+ * all'accesso e, accedendo, riceve un token nuovo.
  */
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
+import { ruolo } from '@/lib/amministratori';
 import { inviaEmail, postaConfigurata } from '@/lib/mailer';
 import { creaCodice, verificaCodice } from '@/lib/authcodes';
 import { nuovoSegreto, verifica as verificaTotp, urlOtpauth } from '@/lib/totp';
@@ -44,15 +50,20 @@ async function passwordCorretta(u: any, password: string): Promise<boolean> {
 /* ─────────────────────────── stato ─────────────────────────── */
 
 export async function GET(req: NextRequest) {
-  const auth = tokenFromRequest(req);
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await tokenValido(req, getPool());
+  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
   const u = await utente(auth.uid);
   if (!u) return NextResponse.json({ error: 'user not found' }, { status: 404 });
 
+  // chi e' nell'elenco degli amministratori ma non ha il secondo fattore:
+  // la pagina gli dice perche' gli strumenti da amministratore non compaiono
+  const r = await ruolo(u.email, getPool());
   return NextResponse.json({
     ok: true,
     email: u.email,
     twoFactor: u.twoFactorMode || 'none',
+    amministratore: r.nominato,
+    serve2fa: r.serve2fa,
     conGoogle: !!u.googleSub,
     // se la posta non è configurata, il secondo fattore via email non è
     // proponibile: meglio dirlo che offrire una scelta che non funziona
@@ -63,8 +74,8 @@ export async function GET(req: NextRequest) {
 /* ─────────────────────────── azioni ─────────────────────────── */
 
 export async function POST(req: NextRequest) {
-  const auth = tokenFromRequest(req);
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await tokenValido(req, getPool());
+  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
 
   let b: any = {};
   try { b = await req.json(); } catch { /* corpo facoltativo */ }
@@ -83,8 +94,8 @@ export async function POST(req: NextRequest) {
         + 'WHERE id = $1', [u.id]);
       return NextResponse.json({
         ok: true,
-        nota: 'All sessions have been signed out: sign in again with your '
-            + 'credenziali.',
+        nota: 'Every copy of Lyra signed in with this account has been signed out, '
+            + 'this one included: sign in again.',
       });
     }
 
@@ -196,6 +207,13 @@ export async function POST(req: NextRequest) {
 
     // ---- secondo fattore: attivazione -----------------------------------
     if (azione === '2fa_enable') {
+      // Serve la password, come per spegnerla: chi avesse solo il token
+      // potrebbe collegare la PROPRIA app di autenticazione, chiudere fuori il
+      // titolare al prossimo accesso e, se l'account amministra, prenderne i
+      // poteri (src/lib/amministratori.ts).
+      if (!(await passwordCorretta(u, b?.currentPassword))) {
+        return NextResponse.json({ error: 'current password is wrong' }, { status: 403 });
+      }
       const modo = b?.mode === 'email' ? 'email' : 'totp';
       const codice = String(b?.code || '');
       let valido = false;
@@ -245,7 +263,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, twoFactor: 'none' });
     }
 
-    return NextResponse.json({ error: 'azione sconosciuta' }, { status: 400 });
+    return NextResponse.json({ error: 'unknown action' }, { status: 400 });
   } catch (e: any) {
     return NextResponse.json({ error: String(e?.message || e) }, { status: 500 });
   }

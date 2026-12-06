@@ -18,7 +18,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkSecret } from '@/lib/dashApi';
+import { autorizzaPannello, richiedente } from '@/lib/pannello';
 import { getPool } from '@/lib/pg';
 import { marketplaceBloccato, impostaLucchetto } from '@/lib/impostazioni';
 import { piani } from '@/lib/abbonamenti';
@@ -29,9 +29,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  if (!checkSecret(req)) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const accesso = await autorizzaPannello(req, getPool());
+  if (accesso instanceof NextResponse) return accesso;
   const pool = getPool();
   // Prima lo schema (tabelle, colonne, piani del catalogo): lo crea il sito.
   await assicuraCatalogo(pool);
@@ -84,9 +83,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!checkSecret(req)) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+    const accesso = await autorizzaPannello(req, getPool());
+    if (accesso instanceof NextResponse) return accesso;
     let b: any = {};
     try { b = await req.json(); } catch { /* vuoto */ }
 
@@ -104,7 +102,7 @@ export async function POST(req: NextRequest) {
         { error: 'missing "bloccato" (or legacy "attive")' }, { status: 400 });
     }
 
-    const chi = String(b?.richiedente || 'admin').trim().toLowerCase();
+    const chi = richiedente(accesso, b, 'admin');
     const pool = getPool();
     await assicuraCatalogo(pool);
 

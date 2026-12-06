@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { ruolo, ruoloNominale } from '@/lib/amministratori';
 
 /**
  * Token PERSONALE dell'utente per l'app desktop.
@@ -108,19 +109,22 @@ export function verifyToken(token: string | null | undefined): AppTokenPayload |
  * un utente — l'unica cosa che serve davvero quando non si sa quali siano
  * in giro.
  *
- * I token emessi PRIMA di questa modifica non hanno `ver`: valgono, altrimenti
- * la migrazione scollegherebbe tutti insieme. Vengono sostituiti al primo
- * accesso successivo.
+ * Un token senza `ver` (emesso prima della versione, o da una strada che non
+ * la metteva: Google, il recupero della password) vale come versione 1:
+ * resta buono finche' l'account non revoca niente, e cade con la prima
+ * revoca. Prima valeva sempre, e «Sign out everywhere» lasciava aperti
+ * proprio quei token. Nessuno viene scollegato da questa regola: chi non ha
+ * mai revocato e' ancora alla versione 1.
  */
 export async function versioneValida(p: AppTokenPayload | null,
                                      pool: any): Promise<boolean> {
   if (!p) return false;
-  if (typeof p.ver !== 'number') return true;    // token precedente
+  const ver = typeof p.ver === 'number' ? p.ver : 1;
   try {
     const r = await pool.query(
       'SELECT "tokenVersion" FROM "User" WHERE id = $1 LIMIT 1', [p.uid]);
     const attuale = Number(r.rows[0]?.tokenVersion ?? 1);
-    return p.ver === attuale;
+    return ver === attuale;
   } catch {
     // Colonna non ancora creata: si lascia passare. Un controllo che non si
     // puo' fare non deve chiudere fuori tutti.
@@ -128,6 +132,53 @@ export async function versioneValida(p: AppTokenPayload | null,
   }
 }
 
+
+/**
+ * La versione attuale dei token dell'account, da mettere in ogni token che
+ * si emette: senza, il token non si potrebbe revocare. Senza la colonna
+ * (schema vecchio) undefined: il token esce senza versione, come prima.
+ */
+export async function versioneAttuale(pool: any, uid: string): Promise<number | undefined> {
+  try {
+    const r = await pool.query(
+      'SELECT COALESCE("tokenVersion", 1) AS v FROM "User" WHERE id = $1 LIMIT 1', [uid]);
+    return r.rows[0] ? Number(r.rows[0].v) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Revoca ogni token dell'account (la versione sale di uno) e ritorna la
+ * versione nuova, per il token che si emette subito dopo.
+ */
+export async function revocaTutti(pool: any, uid: string): Promise<number | undefined> {
+  try {
+    const r = await pool.query(
+      `UPDATE "User" SET "tokenVersion" = COALESCE("tokenVersion", 1) + 1
+        WHERE id = $1 RETURNING "tokenVersion"`, [uid]);
+    return r.rows[0] ? Number(r.rows[0].tokenVersion) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Il token d'accesso dell'app per un account, con la sua versione. */
+export async function tokenAccesso(pool: any, uid: string, email: string): Promise<string> {
+  return createToken(uid, email, DEFAULT_TTL, 'accesso', await versioneAttuale(pool, uid));
+}
+
+/**
+ * Il token della richiesta, se e' valido E non e' stato revocato (un cambio
+ * di password, «Sign out everywhere»). Le rotte usano questa: con il solo
+ * `tokenFromRequest` un token revocato continuava ad aprire rimborsi,
+ * acquisti, incassi e sicurezza per trenta giorni, e revocarlo non chiudeva
+ * fuori nessuno.
+ */
+export async function tokenValido(req: Request, pool: any): Promise<AppTokenPayload | null> {
+  const p = tokenFromRequest(req);
+  return p && (await versioneValida(p, pool)) ? p : null;
+}
 
 export function tokenFromRequest(req: Request): AppTokenPayload | null {
   const auth = req.headers.get('authorization') || '';
@@ -161,25 +212,27 @@ export function isAdmin(email: string | undefined): boolean {
 }
 
 /**
- * Amministratore secondo TUTTE le origini: le variabili e la tabella.
+ * Nell'elenco degli amministratori secondo TUTTE le origini: le variabili e
+ * la tabella, con le revoche (src/lib/amministratori.ts, la stessa regola
+ * dell'elenco del pannello). Serve dove conta chi e' nominato: l'ammissione
+ * alla beta, «non puoi togliere te stesso». Per AGIRE da amministratore si
+ * usa `amministratoreAttivo`.
  *
  * Da quando gli amministratori si aggiungono dal pannello, guardare la sola
  * `ADMIN_EMAILS` non basta piu': chi e' stato nominato li' veniva rifiutato
  * dagli endpoint riservati, e svuotare quella variabile — cosa che il
- * pannello incoraggia a fare — toglieva l'accesso a tutti in un colpo.
+ * pannello incoraggia a fare — toglieva l'accesso a tutti in un colpo. E chi
+ * il pannello revocava doveva smettere di passare anche da qui.
  */
 export async function isAdminCompleto(email: string | undefined,
                                       pool: any): Promise<boolean> {
-  if (!email) return false;
-  if (isAdmin(email)) return true;
-  try {
-    const r = await pool.query(
-      'SELECT 1 AS x FROM "AdminEmail" WHERE lower(email) = $1 LIMIT 1',
-      [email.trim().toLowerCase()]);
-    return !!r.rows[0];
-  } catch {
-    // La tabella puo' non esistere ancora: si ricade sulle variabili, che
-    // sono gia' state controllate sopra.
-    return false;
-  }
+  return (await ruoloNominale(email, pool)).admin;
+}
+
+/** Puo' agire da amministratore: nell'elenco E con la verifica in due
+ *  passaggi accesa (src/lib/amministratori.ts, «Essere nell'elenco non
+ *  basta per agire»). */
+export async function amministratoreAttivo(email: string | undefined,
+                                           pool: any): Promise<boolean> {
+  return (await ruolo(email, pool)).admin;
 }

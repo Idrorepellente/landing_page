@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 import { verificaLicenza, chiavePerDestinatario, b64, idNuovo, impronta } from '@/lib/marketplace';
 
 /** Token grezzo: serve a derivare il segreto con cui si riavvolge la chiave. */
@@ -28,7 +28,7 @@ const DURATA_PERMESSO_MIN = 240;   // 4 ore: una connessione che cade non deve
  * un'altra macchina.
  */
 export async function POST(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
 
   let body: any;
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
 
 /** Stato della licenza, senza consegnare nulla. Serve all'interfaccia. */
 export async function GET(req: NextRequest) {
-  const auth = tokenFromRequest(req);
+  const auth = await tokenValido(req, getPool());
   if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
   const artifactId = new URL(req.url).searchParams.get('artifactId') || '';
   if (!artifactId) return NextResponse.json({ error: 'artifactId mancante' }, { status: 400 });

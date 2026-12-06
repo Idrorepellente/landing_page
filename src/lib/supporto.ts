@@ -9,7 +9,8 @@
  *     la prima risposta scrive quanto vuole;
  *   - la risolve il team, e risolta la discussione e' chiusa per tutti;
  *   - il team la puo' anche cancellare per sempre, con i suoi messaggi.
- * Chi amministra (isAdminCompleto) vede tutte le richieste e scrive a nome
+ * Chi amministra (chi.admin: nell'elenco e con la verifica in due passaggi,
+ * lib/rotteApp.ts) vede tutte le richieste e scrive a nome
  * del team. I feedback sono un'altra cosa: si inviano e basta (app_feedback).
  *
  * Le tabelle e il travaso delle richieste di prima: lib/supportoTabelle.ts.

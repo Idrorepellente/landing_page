@@ -11,7 +11,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest } from '@/lib/appToken';
+import { tokenValido } from '@/lib/appToken';
 import { stripeCall } from '@/lib/stripe';
 import { pagamentoRiuscito } from '../webhook/route';
 
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const auth = tokenFromRequest(req);
+    const auth = await tokenValido(req, getPool());
     if (!auth) {
       return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
     }

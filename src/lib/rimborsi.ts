@@ -21,6 +21,7 @@
  * conversazioni restano leggibili.
  */
 import { Rifiuto, type Chi } from '@/lib/rotteApp';
+import { inviaEsitoRimborso } from '@/lib/email/acquisti';
 
 const TESTO_MAX = 4000;
 /** Stati in cui la conversazione e' finita. */
@@ -191,7 +192,8 @@ export async function scrivi(db: any, chi: Chi, id: unknown, testo: unknown): Pr
 /** Chi l'ha aperta la ritira; chi amministra la respinge, con il motivo che
  *  resta agli atti e compare nella conversazione. Il rimborso non passa da
  *  qui: lo esegue api/market/refund. */
-export async function chiudi(db: any, chi: Chi, id: unknown, nota: unknown): Promise<{ status: string }> {
+export async function chiudi(db: any, chi: Chi, id: unknown,
+                             nota: unknown): Promise<{ status: string; avvisato: boolean }> {
   const c = await richiesta(db, chi, id);
   if (!c) throw new Rifiuto(404, NON_TROVATA);
   const esito = chi.admin ? 'rejected' : 'withdrawn';
@@ -213,7 +215,28 @@ export async function chiudi(db: any, chi: Chi, id: unknown, nota: unknown): Pro
   await db.query(
     `INSERT INTO "ClaimMessage" ("claimId", "userId", "isAdmin", body, "readByUser", "readByAdmin")
      VALUES ($1, NULL, $2::boolean, $3, NOT $2::boolean, $2::boolean)`, [c.id, chi.admin, riga]);
-  return { status: esito };
+  return { status: esito, avvisato: await avvisaChiusura(c, esito, motivo) };
+}
+
+/** L'email a chi ha aperto la richiesta, come per il rimborso
+ *  (api/market/refund). Prima la chiedeva l'app con il segreto della
+ *  dashboard, e dall'app installata, che il segreto non lo ha, non partiva
+ *  mai. Se la posta non parte, la richiesta e' chiusa lo stesso. */
+async function avvisaChiusura(c: any, esito: string, motivo: string): Promise<boolean> {
+  if (!c.buyerEmail) return false;
+  try {
+    return await inviaEsitoRimborso({
+      email: String(c.buyerEmail),
+      artefatto: String(c.artifactName || 'the artifact'),
+      esito: esito === 'rejected' ? 'respinto' : 'ritirato',
+      motivo: motivo ? motivo.slice(0, 500) : undefined,
+      valuta: String(c.currency || 'EUR'),
+      claimId: String(c.id),
+      daAmministratore: esito === 'rejected',
+    });
+  } catch {
+    return false;
+  }
 }
 
 /** Una richiesta cancellata per sempre, con la sua conversazione. Solo il
