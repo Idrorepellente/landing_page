@@ -22,7 +22,9 @@
  *      Stripe ritenta), scaduto senza rinnovo (livello zero);
  *   D. un abbonamento ANNUALE: attivato, rinnovato, la scadenza a un anno;
  *   E. la disdetta a fine periodo: resta attivo fino alla scadenza, poi
- *      l'evento della chiusura lo toglie;
+ *      l'evento della chiusura lo toglie; anche quella del portale con le API
+ *      di oggi (solo `cancel_at`, il flag resta falso), durante la prova, e
+ *      il suo ritiro;
  *   F. un pagamento rifiutato (past_due) toglie il livello, il pagamento
  *      riuscito lo rende;
  *   G. la prova: attiva senza addebito, una per account;
@@ -102,6 +104,7 @@ const UTENTI = {
   admin: ['u-admin', ADMIN], mese: ['u-mese', 'mese@prova.it'], anno: ['u-anno', 'anno@prova.it'],
   disdetta: ['u-disd', 'disdetta@prova.it'], moroso: ['u-moroso', 'moroso@prova.it'],
   prova: ['u-prova', 'prova@prova.it'], libero: ['u-libero', 'libero@prova.it'],
+  portale: ['u-portale', 'portale@prova.it'],
 };
 for (const [id, email] of Object.values(UTENTI)) {
   await db.query(`INSERT INTO "User"(id, email, username, "passwordHash") VALUES ($1, $2, $1, 'x')`,
@@ -284,6 +287,32 @@ try {
   d = await stato(TOK.disdetta);
   verifica(r.stato === 'cancelled' && r.tier === 0 && d.abbonamentoAttivo === false && d.tier === 0,
            'a periodo finito Stripe lo chiude: livello zero', JSON.stringify(r));
+
+  // Il portale con le API di oggi («dahlia»): la data in `cancel_at`, il flag
+  // falso. Durante la prova la data e' la fine della prova.
+  const [idQ] = UTENTI.portale;
+  const fineQ = adesso() + 60 * GIORNO;
+  await evento('customer.subscription.created',
+               abbonamento(idQ, 'pro', 1, 'monthly', { stato: 'trialing', fine: fineQ, extra: { trial_end: fineQ } }));
+  ({ st } = await evento('customer.subscription.updated',
+                         abbonamento(idQ, 'pro', 1, 'monthly', { stato: 'trialing', fine: fineQ,
+                                     extra: { trial_end: fineQ, cancel_at: fineQ, canceled_at: adesso() } })));
+  d = await stato(TOK.portale);
+  verifica(st === 200 && d.abbonamentoAttivo === true && d.tier === 1 && vicino(d.disdettaDal, fineQ),
+           'disdetta dal portale con le API di oggi (solo cancel_at): registrata, attivo fino alla fine della prova',
+           JSON.stringify(d).slice(0, 200));
+  ({ st } = await evento('customer.subscription.updated',
+                         abbonamento(idQ, 'pro', 1, 'monthly', { stato: 'trialing', fine: fineQ, extra: { trial_end: fineQ } })));
+  d = await stato(TOK.portale);
+  verifica(st === 200 && d.abbonamentoAttivo === true && !d.disdettaDal,
+           '«Non annullare l\'abbonamento» nel portale: la disdetta sparisce', JSON.stringify(d).slice(0, 200));
+  ({ st } = await evento('customer.subscription.deleted',
+                         abbonamento(idQ, 'pro', 1, 'monthly', { stato: 'canceled', fine: fineQ,
+                                     extra: { cancel_at: fineQ } })));
+  r = await riga(idQ);
+  verifica(r.stato === 'cancelled' && r.tier === 0 && r.disdetta === null,
+           'chiuso: livello zero, e nessuna disdetta «in attesa» anche se Stripe manda ancora cancel_at',
+           JSON.stringify(r));
 
   console.log('\nF. Un pagamento rifiutato');
   const [idP] = UTENTI.moroso;

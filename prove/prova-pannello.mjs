@@ -11,7 +11,8 @@
  *      e chi chiede e' l'account del token, non un campo del corpo;
  *   C. la revoca («Sign out everywhere»): il token revocato non apre piu'
  *      niente, nemmeno le rotte che prima non controllavano;
- *   D. accendere la verifica in due passaggi vuole la password;
+ *   D. accendere la verifica in due passaggi vuole la password (chi entra
+ *      solo con Google non ne ha una: la pagina lo sa, e basta il codice);
  *   E. ogni token si revoca: anche quelli senza versione (Google e il
  *      recupero, prima) cadono con la prima revoca; il recupero della
  *      password revoca le altre copie e da' un token con la versione nuova;
@@ -110,6 +111,9 @@ await db.query(
      ('u-senza', '${SENZA2FA}', 'senza', $1, 'Senza', 'none'),
      ('u-revocato', '${REVOCATO}', 'revocato', $1, 'Revocato', 'email'),
      ('u-uno', 'uno@prova.it', 'uno', $1, 'Uno', 'none')`, [hash]);
+await db.query(
+  `INSERT INTO "User"(id, email, username, "passwordHash", "displayName", "twoFactorMode", "googleSub")
+   VALUES ('u-google', 'google@prova.it', 'google', '$google$', 'Google', 'none', 'g-123')`);
 // come marketplace_admin.sql
 await db.query(`
   CREATE TABLE "AdminEmail" (email TEXT PRIMARY KEY, "addedBy" TEXT NOT NULL,
@@ -231,6 +235,15 @@ try {
   r = await richiesta('POST', '/api/app/security',
                       { tok: T.uno, corpo: { action: '2fa_enable', mode: 'totp', code: totp(segreto), currentPassword: PASSWORD } });
   verifica(r.st === 200 && r.d.twoFactor === 'totp', 'con la password si\'', r.testo);
+  const tg = token('u-google', 'google@prova.it');
+  r = await richiesta('GET', '/api/app/security', { tok: tg });
+  const rUno = await richiesta('GET', '/api/app/security', { tok: T.uno });
+  verifica(r.d.conPassword === false && rUno.d.conPassword === true,
+           'la pagina sa chi ha una password sua e chi entra solo con Google', r.testo + ' | ' + rUno.testo);
+  r = await richiesta('POST', '/api/app/security', { tok: tg, corpo: { action: '2fa_setup', mode: 'totp' } });
+  const segretoG = r.d.secret;
+  r = await richiesta('POST', '/api/app/security', { tok: tg, corpo: { action: '2fa_enable', mode: 'totp', code: totp(segretoG) } });
+  verifica(r.st === 200 && r.d.twoFactor === 'totp', 'solo Google: si accende con il codice, senza password', r.testo);
 
   console.log('\nE. Ogni token si revoca');
   r = await richiesta('GET', '/api/app/ruolo', { tok: tokenSenzaVersione('u-uno', 'uno@prova.it') });

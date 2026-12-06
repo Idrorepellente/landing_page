@@ -349,8 +349,18 @@ async function abbonamentoAggiornato(pool: any, sub: any) {
   const fine = finePeriodo(sub);
   // Disdetta chiesta ma periodo in corso: resta attivo fino alla fine. Senza
   // questa distinzione si toglierebbe l'accesso a qualcuno che ha pagato.
-  const disdetta = sub?.cancel_at_period_end
-    ? (Number(sub?.cancel_at || 0) > 0 ? new Date(Number(sub.cancel_at) * 1000) : fine)
+  //
+  // Stripe la scrive in due modi. Prima con `cancel_at_period_end` vero (e la
+  // data in `cancel_at`, o la fine del periodo); dalle API «basil», con la
+  // fatturazione flessibile, e con «dahlia» (quella del sito, lib/stripe.ts)
+  // il portale mette solo la data in `cancel_at` e lascia il flag falso.
+  // Leggere il solo flag voleva dire non vedere mai una disdetta fatta dal
+  // portale: l'app restava su «Cancel trial» e non confermava nulla.
+  // Un abbonamento gia' chiuso non ha una disdetta in attesa, anche se Stripe
+  // manda ancora `cancel_at` nell'ultimo evento.
+  const dataDisdetta = Number(sub?.cancel_at || 0);
+  const disdetta = stato !== 'cancelled' && (sub?.cancel_at_period_end || dataDisdetta > 0)
+    ? (dataDisdetta > 0 ? new Date(dataDisdetta * 1000) : fine)
     : null;
 
   await pool.query(

@@ -39,11 +39,17 @@ async function utente(uid: string) {
   return r.rows[0] || null;
 }
 
+/** L'account ha una password sua? Chi entra solo con Google no. */
+function conPassword(u: any): boolean {
+  const h = String(u?.passwordHash || '');
+  return !!h && !h.startsWith('$google$');
+}
+
 /** La password attuale, quando serve riconfermare l'identità. */
 async function passwordCorretta(u: any, password: string): Promise<boolean> {
   // Chi è entrato con Google non ha una password da confermare: per lui la
   // riprova d'identità è già avvenuta presso Google.
-  if (!u?.passwordHash || u.passwordHash.startsWith('$google$')) return true;
+  if (!conPassword(u)) return true;
   return bcrypt.compare(String(password || ''), String(u.passwordHash));
 }
 
@@ -65,6 +71,9 @@ export async function GET(req: NextRequest) {
     amministratore: r.nominato,
     serve2fa: r.serve2fa,
     conGoogle: !!u.googleSub,
+    // senza una password sua (solo Google) la pagina non la chiede: per
+    // accendere o spegnere la verifica basta il codice
+    conPassword: conPassword(u),
     // se la posta non è configurata, il secondo fattore via email non è
     // proponibile: meglio dirlo che offrire una scelta che non funziona
     emailDisponibile: postaConfigurata(),
