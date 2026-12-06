@@ -14,12 +14,14 @@
  * Le tabelle e il travaso delle richieste di prima: lib/supportoTabelle.ts.
  */
 import { randomUUID } from 'crypto';
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { isAdminCompleto, tokenFromRequest, versioneValida } from '@/lib/appToken';
+import { Rifiuto, chiChiede, rispondi, type Chi } from '@/lib/rotteApp';
 import { assicuraTabelle, travasa, TIPI } from '@/lib/supportoTabelle';
 
-export { TIPI };
+// chi chiede, i rifiuti e la risposta delle rotte stanno in lib/rotteApp.ts,
+// in comune con le richieste di rimborso: qui restano anche per chi li
+// importava da questo modulo
+export { TIPI, Rifiuto, chiChiede, rispondi };
+export type { Chi };
 
 const TESTO_MAX = 8000;
 const APERTA = 'You already have an open request on this topic: follow it in Messages. '
@@ -27,37 +29,6 @@ const APERTA = 'You already have an open request on this topic: follow it in Mes
 const ATTESA = 'You can write again once the Lyra team has replied.';
 const RISOLTA = 'This request is resolved.';
 const NON_TROVATA = 'Conversation not found.';
-
-export type Chi = { uid: string; email: string; admin: boolean };
-
-/** Un no, con il suo codice e cio' che serve a chi lo riceve. */
-export class Rifiuto extends Error {
-  constructor(public stato: number, messaggio: string, public extra: Record<string, unknown> = {}) {
-    super(messaggio);
-  }
-}
-
-/** Chi chiede, dal token; null se manca o non vale piu'. */
-export async function chiChiede(req: NextRequest, db: any): Promise<Chi | null> {
-  const auth = tokenFromRequest(req);
-  if (!auth || !(await versioneValida(auth, db))) return null;
-  return { uid: auth.uid, email: auth.email, admin: await isAdminCompleto(auth.email, db) };
-}
-
-/** La risposta di una rotta: chi chiede, poi il lavoro; i rifiuti col loro codice. */
-export async function rispondi(req: NextRequest, db: any,
-                               lavoro: (chi: Chi) => Promise<object>): Promise<NextResponse> {
-  try {
-    const chi = await chiChiede(req, db);
-    if (!chi) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-    return NextResponse.json({ ok: true, ...(await lavoro(chi)) });
-  } catch (e: any) {
-    if (e instanceof Rifiuto) {
-      return NextResponse.json({ error: e.message, ...e.extra }, { status: e.stato });
-    }
-    return NextResponse.json({ error: String(e?.message || e) }, { status: 500 });
-  }
-}
 
 function nuovoId(): string {
   return randomUUID().replace(/-/g, '').slice(0, 24);

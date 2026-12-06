@@ -95,6 +95,13 @@ export async function POST(req: NextRequest) {
     if (claim.status === 'accepted') {
       return NextResponse.json({ error: 'claim already\' rimborsata' }, { status: 409 });
     }
+    // Una richiesta ritirata o respinta e' chiusa: non si rimborsa da li'
+    // (l'acquisto resta rimborsabile da Admin › Payments).
+    if (['rejected', 'withdrawn', 'cancelled'].includes(String(claim.status))) {
+      return NextResponse.json(
+        { error: 'this refund request is closed: refund the purchase from Admin › Payments if needed' },
+        { status: 409 });
+    }
     purchaseId = purchaseId || String(claim.purchaseId || '');
   }
   if (!purchaseId) {
@@ -232,6 +239,28 @@ export async function POST(req: NextRequest) {
       }, { status: 500 });
     } finally {
       cli.release();
+    }
+
+    // ── la riga nella conversazione della richiesta ──
+    // Fuori dalla transazione e senza far fallire nulla: il denaro e' gia'
+    // tornato ed e' registrato. Senza la riga, chi apre la conversazione in
+    // Messages vede la richiesta chiusa senza sapere com'e' finita.
+    if (claim) {
+      const valuta = String(acq.currency || 'EUR');
+      const cifra = (importo / 100).toFixed(2);
+      const somma = valuta === 'EUR' ? `€${cifra}` : `${cifra} ${valuta}`;
+      const motivo = String(body.reason || '').trim().slice(0, 500);
+      try {
+        await pool.query(`UPDATE "PerformanceClaim" SET "closedBy" = 'admin' WHERE id = $1`, [claim.id]);
+      } catch { /* colonna di marketplace_rimborsi.sql assente: non serve altro */ }
+      try {
+        await pool.query(
+          `INSERT INTO "ClaimMessage" ("claimId", "userId", "isAdmin", body, "readByUser", "readByAdmin")
+           VALUES ($1, NULL, TRUE, $2, FALSE, TRUE)`,
+          [claim.id, `Refunded ${somma}.` + (motivo ? ` Reason: ${motivo}` : '')]);
+      } catch (e) {
+        console.error('[refund] conversation line not written:', claim.id, e);
+      }
     }
 
     // ── avviso al compratore ──

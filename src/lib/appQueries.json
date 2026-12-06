@@ -82,21 +82,11 @@
       "sql": "DELETE FROM app_agent_messages WHERE \"chatId\"=%s",
       "userParam": null
     },
-    "180ff1875d3893539c9043e1365b49f7": {
-      "source": "web_db.py",
-      "sql": "SELECT id, status::text AS status, \"createdAt\" FROM \"PerformanceClaim\" WHERE \"buyerId\" = %s AND \"artifactId\" = %s AND status IN ('open','reviewing') ORDER BY \"createdAt\" DESC LIMIT 1",
-      "userParam": 0
-    },
     "1a23303dbc31aa9edfa83425ae7de64b": {
       "admin": true,
       "source": "web_db.py",
       "sql": "SELECT f.id, f.category, f.message, f.\"createdAt\", u.email, u.username FROM app_feedback f LEFT JOIN \"User\" u ON u.id = f.\"userId\" ORDER BY f.\"createdAt\" DESC LIMIT %s",
       "userParam": null
-    },
-    "1a2a2bc1067a8f8684fd48a45273898b": {
-      "source": "web_db.py",
-      "sql": "INSERT INTO \"ClaimMessage\" (\"claimId\",\"userId\",\"isAdmin\",body) VALUES (%s,NULL,%s,%s)",
-      "userParam": 1
     },
     "20dae02a6c79e67730f8ed3266906898": {
       "source": "web_db.py",
@@ -119,20 +109,10 @@
       "sql": "SELECT u.id, u.email, u.username, u.\"displayName\", u.bio, u.name, u.\"createdAt\", (SELECT COUNT(*) FROM \"Artifact\" WHERE \"ownerId\" = u.id) AS artifacts FROM \"User\" u WHERE u.id = %s LIMIT 1",
       "userParam": null
     },
-    "2de08085001dcbee9fbb790dffb2de2a": {
-      "source": "web_db.py",
-      "sql": "SELECT id, \"userId\", \"isAdmin\", body, attachment, \"createdAt\" FROM \"ClaimMessage\" WHERE \"claimId\" = %s ORDER BY \"createdAt\"",
-      "userParam": null
-    },
     "2e3684242b28f6cbde46b2b055aa0f6d": {
       "source": "web_db.py",
       "sql": "SELECT a.\"testedCategories\", a.\"coverageProof\" FROM \"Artifact\" a WHERE a.id = %s LIMIT 1",
       "userParam": null
-    },
-    "3453cbbad6564c6b08bf564146cf6c33": {
-      "source": "web_db.py",
-      "sql": "INSERT INTO \"PerformanceClaim\" (id,\"artifactId\",\"purchaseId\",\"buyerId\",\"declaredMetrics\", \"observedMetrics\",deviation,\"buyerNote\") VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
-      "userParam": 3
     },
     "347a3ceed03854c5fc06aa3810986005": {
       "source": "web_db.py",
@@ -206,6 +186,7 @@
       "userParam": null
     },
     "5a1b5fbbaacb1c9f8cf08088bd9584b2": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT \"windowDays\" FROM \"RefundPolicy\" ORDER BY \"validFrom\" DESC LIMIT 1",
       "userParam": null
@@ -227,14 +208,10 @@
       "userParam": null
     },
     "5efde9650575d9845a29e5d5ee8594d7": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT status::text AS s FROM \"Purchase\" WHERE \"artifactId\" = %s AND \"buyerId\" = %s",
       "userParam": 1
-    },
-    "615aff113c812e01f58955c29b7bd020": {
-      "source": "web_db.py",
-      "sql": "SELECT 1 AS x FROM \"ClaimMessage\" WHERE \"claimId\" = %s AND \"isAdmin\" = TRUE LIMIT 1",
-      "userParam": null
     },
     "68bfe78b93d27500ee65a464ff2ff1d2": {
       "source": "web_db.py",
@@ -245,11 +222,6 @@
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET \"isPublic\" = FALSE, \"publishedAt\" = NULL, \"updatedAt\" = NOW() WHERE id = %s AND \"ownerId\" = %s",
       "userParam": 1
-    },
-    "6cb3a21ca63b0fd6d3d536b42bf2fee4": {
-      "source": "web_db.py",
-      "sql": "SELECT to_regclass('public.\"PerformanceClaim\"') AS t",
-      "userParam": null
     },
     "6d43c8d82b45022a045696443ee86626": {
       "source": "web_db.py",
@@ -277,12 +249,6 @@
       "sql": "SELECT id, role, content, \"createdAt\" FROM app_agent_messages WHERE \"chatId\"=%s ORDER BY \"createdAt\" ASC LIMIT 400",
       "userParam": null
     },
-    "7b43655238871d441a2757710b8f546b": {
-      "admin": true,
-      "source": "web_db.py",
-      "sql": "SELECT c.*, a.name AS \"artifactName\", u.email AS \"buyerEmail\" FROM \"PerformanceClaim\" c LEFT JOIN \"Artifact\" a ON a.id = c.\"artifactId\" LEFT JOIN \"User\" u ON u.id = c.\"buyerId\" ORDER BY c.\"createdAt\" DESC LIMIT 200",
-      "userParam": null
-    },
     "7be22534288a3e434b0bcf96bc63cbd2": {
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM \"Artifact\"",
@@ -304,6 +270,7 @@
       "userParam": null
     },
     "88452bd8bda82417d9bb636c3f89a3aa": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT (NOW() - %s::timestamptz) > (%s || ' days')::interval AS fuori",
       "userParam": null
@@ -324,11 +291,6 @@
       "sql": "SELECT u.id, u.email, u.username, u.\"displayName\", u.bio, u.name, u.\"createdAt\", (SELECT COUNT(*) FROM \"Artifact\" WHERE \"ownerId\" = u.id) AS artifacts, (SELECT COUNT(*) FROM \"Runner\" WHERE \"ownerId\" = u.id) AS runners FROM \"User\" u WHERE u.id = %s LIMIT 1",
       "userParam": null
     },
-    "94ac9ee1d66f729e6a94ee9589ee8cb5": {
-      "source": "web_db.py",
-      "sql": "UPDATE \"PerformanceClaim\" SET status = %s::claim_status, \"adminNote\" = COALESCE(%s, \"adminNote\"), \"closedBy\" = %s, \"resolvedAt\" = NOW() WHERE id = %s",
-      "userParam": null
-    },
     "9ee6d76d5e6b6da67ebb4999edad5c6c": {
       "admin": true,
       "source": "web_db.py",
@@ -345,20 +307,10 @@
       "sql": "SELECT p.id, p.status, p.\"amountCents\" AS amount_cents, p.currency, p.provider, p.\"createdAt\", a.id AS artifact_id, a.name, a.kind::text AS kind, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Purchase\" p JOIN \"Artifact\" a ON a.id = p.\"artifactId\" JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE p.\"buyerId\" = %s ORDER BY p.\"createdAt\" DESC LIMIT %s",
       "userParam": 0
     },
-    "a2a26694d8041a18b68ac0675551b1ea": {
-      "source": "web_db.py",
-      "sql": "SELECT c.id, c.status::text AS status, a.name AS \"artifactName\" FROM \"PerformanceClaim\" c LEFT JOIN \"Artifact\" a ON a.id = c.\"artifactId\" WHERE c.\"buyerId\" = %s AND c.status IN ('open','reviewing') ORDER BY c.\"createdAt\" DESC",
-      "userParam": 0
-    },
     "a2d2a4d522959ef5c54ba9ef330ef1ff": {
       "source": "web_db.py",
       "sql": "INSERT INTO app_agent_messages(id, \"chatId\", role, content) VALUES (%s,%s,%s,%s)",
       "userParam": null
-    },
-    "a32a2b7ecb7dff810220267a7a7506df": {
-      "source": "web_db.py",
-      "sql": "SELECT c.*, a.name AS \"artifactName\" FROM \"PerformanceClaim\" c LEFT JOIN \"Artifact\" a ON a.id = c.\"artifactId\" WHERE c.\"buyerId\" = %s ORDER BY c.\"createdAt\" DESC LIMIT 100",
-      "userParam": 0
     },
     "a33a801d06307a46b2769f1e4adf0500": {
       "source": "web_db.py",
@@ -392,11 +344,6 @@
       "sql": "SELECT u.id, u.email, u.username, u.\"displayName\", u.\"createdAt\", MAX(l.\"at\") AS last_login, COUNT(l.id) AS logins FROM \"User\" u LEFT JOIN \"LoginEvent\" l ON l.\"userId\" = u.id GROUP BY u.id, u.email, u.username, u.\"displayName\", u.\"createdAt\" ORDER BY MAX(l.\"at\") DESC NULLS LAST, u.\"createdAt\" DESC LIMIT %s",
       "userParam": null
     },
-    "b51fb34c5cf2b5a99d405e5e2c9ab9f5": {
-      "source": "web_db.py",
-      "sql": "SELECT id FROM \"PerformanceClaim\" WHERE \"purchaseId\" = %s AND status IN ('open','reviewing') LIMIT 1",
-      "userParam": null
-    },
     "b68c4fd92afec3d9d44dc321131f0414": {
       "source": "auth.py",
       "sql": "CREATE INDEX IF NOT EXISTS \"LoginEvent_at_idx\" ON \"LoginEvent\" (\"at\" DESC)",
@@ -428,11 +375,6 @@
       "sql": "DELETE FROM app_feedback WHERE id = %s RETURNING id",
       "userParam": null
     },
-    "c27ed8dbe18e541bd842a418f340acf4": {
-      "source": "web_db.py",
-      "sql": "UPDATE \"PerformanceClaim\" SET status = 'reviewing'::claim_status WHERE id = %s",
-      "userParam": null
-    },
     "c2e9745de9340898c5eeed4186c3d10f": {
       "admin": true,
       "source": "web_db.py",
@@ -452,6 +394,7 @@
       "userParam": null
     },
     "cd086748fe7b25dd311b024c78c24131": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT status::text AS s FROM \"License\" WHERE \"artifactId\" = %s AND \"userId\" = %s",
       "userParam": 1
@@ -488,16 +431,6 @@
       "sql": "SELECT 1 AS x FROM \"License\" WHERE \"artifactId\" = %s AND \"userId\" = %s AND status::text = 'active' LIMIT 1",
       "userParam": 1
     },
-    "d9c770f02553fde40f6c6c776d6c470c": {
-      "source": "web_db.py",
-      "sql": "INSERT INTO \"ClaimMessage\" (\"claimId\",\"userId\",\"isAdmin\",body,attachment, \"readByAdmin\",\"readByUser\") VALUES (%s,%s,%s,%s,%s,%s,%s)",
-      "userParam": 1
-    },
-    "dc0228e5a43cc7f46955e8a0775cecf5": {
-      "source": "web_db.py",
-      "sql": "SELECT c.*, a.name AS \"artifactName\", a.kind::text AS \"artifactKind\" FROM \"PerformanceClaim\" c LEFT JOIN \"Artifact\" a ON a.id = c.\"artifactId\" WHERE c.id = %s LIMIT 1",
-      "userParam": null
-    },
     "ddb01b4f16980cc60b4ccf7f416a5aa8": {
       "source": "auth.py",
       "sql": "INSERT INTO \"LoginEvent\"(\"userId\", email, ip, \"userAgent\") VALUES (%s, %s, %s, %s)",
@@ -530,11 +463,13 @@
       "userParam": null
     },
     "ed5ae653c3ff8c822b89724b0ffd5164": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT p.id, p.\"paidAt\", p.\"amountCents\", p.currency, a.\"declaredMetrics\", a.name, a.kind::text AS kind FROM \"Purchase\" p JOIN \"Artifact\" a ON a.id = p.\"artifactId\" WHERE p.\"artifactId\" = %s AND p.\"buyerId\" = %s AND (p.status IN ('paid','free') OR EXISTS ( SELECT 1 FROM \"License\" l WHERE l.\"artifactId\" = p.\"artifactId\" AND l.\"userId\" = p.\"buyerId\" AND l.status::text = 'active')) ORDER BY (p.status IN ('paid','free')) DESC, p.\"paidAt\" DESC NULLS LAST LIMIT 1",
       "userParam": 1
     },
     "f25e68212bf8e82394121917336f9461": {
+      "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT 1 AS x FROM information_schema.columns WHERE table_name = 'Artifact' AND column_name = 'declaredMetrics'",
       "userParam": null
@@ -543,11 +478,6 @@
       "source": "web_db.py",
       "sql": "DELETE FROM \"Artifact\" WHERE id = %s AND \"ownerId\" = %s",
       "userParam": 1
-    },
-    "f3f6f648d84bdf050c663ffaae9a3238": {
-      "source": "web_db.py",
-      "sql": "SELECT m.\"claimId\" AS id, COUNT(*) AS n FROM \"ClaimMessage\" m WHERE m.\"isAdmin\" = TRUE AND m.\"readByUser\" = FALSE GROUP BY m.\"claimId\"",
-      "userParam": null
     },
     "ffffa48d616f1cd1e470f8ffa3ff98b7": {
       "source": "web_db.py",
