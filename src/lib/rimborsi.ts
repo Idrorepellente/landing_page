@@ -11,7 +11,8 @@
  *     del team; poi quanto vuole;
  *   - chi l'ha aperta la puo' ritirare; chi amministra la respinge oppure
  *     rimborsa (api/market/refund: muove il denaro e la chiude);
- *   - chiusa, nessuno scrive piu'.
+ *   - chiusa, nessuno scrive piu';
+ *   - il team la puo' cancellare per sempre, con la conversazione.
  * L'apertura (solo un acquisto pagato, entro la finestra, una per acquisto)
  * sta in lib/rimborsiApertura.ts.
  *
@@ -213,6 +214,30 @@ export async function chiudi(db: any, chi: Chi, id: unknown, nota: unknown): Pro
     `INSERT INTO "ClaimMessage" ("claimId", "userId", "isAdmin", body, "readByUser", "readByAdmin")
      VALUES ($1, NULL, $2::boolean, $3, NOT $2::boolean, $2::boolean)`, [c.id, chi.admin, riga]);
   return { status: esito };
+}
+
+/** Una richiesta cancellata per sempre, con la sua conversazione. Solo il
+ *  team. Acquisto, licenza e movimenti restano come sono: la richiesta e'
+ *  la conversazione su di essi, non il loro registro. I messaggi si tolgono
+ *  per primi, nella stessa transazione, senza contare sul CASCADE. */
+export async function elimina(db: any, chi: Chi, id: unknown): Promise<void> {
+  if (!chi.admin) throw new Rifiuto(403, 'administrators only');
+  const c = await db.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query('DELETE FROM "ClaimMessage" WHERE "claimId" = $1', [String(id ?? '')]);
+    const r = await c.query('DELETE FROM "PerformanceClaim" WHERE id = $1 RETURNING id', [String(id ?? '')]);
+    if (!r.rows.length) {
+      await c.query('ROLLBACK');
+      throw new Rifiuto(404, NON_TROVATA);
+    }
+    await c.query('COMMIT');
+  } catch (e) {
+    if (!(e instanceof Rifiuto)) await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
 }
 
 /** Gli esiti dei controlli del team: il confronto dei file e la verifica

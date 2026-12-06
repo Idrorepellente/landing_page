@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
 import { verificaFirmaWebhook, stripeCall } from '@/lib/stripe';
 import { idNuovo } from '@/lib/marketplace';
-import { inviaRicevuta } from '@/lib/mailer';
+import { inviaRicevuta } from '@/lib/email/acquisti';
 import { periodoValido, tierDelPiano, TIER_MAX } from '@/lib/abbonamenti';
 
 export const runtime = 'nodejs';
@@ -193,7 +193,7 @@ export async function pagamentoRiuscito(pool: any, sess: any) {
     if (email) {
       await inviaRicevuta({
         email,
-        artefatto: r?.artefatto || 'Artefatto',
+        artefatto: r?.artefatto || 'Artifact',
         importoCents: Number(acq.amountCents || 0),
         valuta: String(acq.currency || 'EUR'),
         consegna: String(r?.consegna || 'local'),

@@ -16,7 +16,8 @@
  *      insieme); chi l'ha aperta scrive solo dopo la prima risposta del team,
  *      poi quanto vuole; la risolve solo il team, e risolta e' chiusa per tutti;
  *      i non letti; nessuno vede o scrive nelle richieste degli altri;
- *   D. un account cancellato si porta via le sue richieste.
+ *   D. un account cancellato si porta via le sue richieste;
+ *   E. il team cancella una richiesta per sempre, con i messaggi; gli altri no.
  */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -151,6 +152,7 @@ const pallino = async (tok) => (await richiesta('GET', '/api/app/supporto/da-leg
 const leggi = (tok, id) => richiesta('GET', '/api/app/supporto/discussione?id=' + encodeURIComponent(id), { tok });
 const scrivi = (tok, id, testo) => richiesta('POST', '/api/app/supporto/discussione', { tok, corpo: { id, testo } });
 const risolvi = (tok, id) => richiesta('POST', '/api/app/supporto/risolvi', { tok, corpo: { id } });
+const elimina = (tok, id) => richiesta('POST', '/api/app/supporto/elimina', { tok, corpo: { id } });
 const righe = async (sql, p = []) => (await db.query(sql, p)).rows;
 
 try {
@@ -273,6 +275,26 @@ try {
       (SELECT COUNT(*) FROM app_support_thread WHERE "userId" = 'u-uno')::int AS altri`);
   verifica(resti[0].t === 0 && resti[0].m === 0 && resti[0].altri === 5,
            'le sue richieste e i loro messaggi se ne vanno, quelle degli altri restano', JSON.stringify(resti[0]));
+
+  console.log('\nE. Cancellare per sempre');
+  r = await elimina(UNO, P);
+  verifica(r.st === 403 && (await righe('SELECT 1 FROM app_support_thread WHERE id = $1', [P])).length === 1,
+           'chi l\'ha aperta non la cancella: 403', r.testo);
+  r = await elimina(AMM, P);
+  verifica(r.st === 200 && r.d.eliminata === P
+           && !(await righe('SELECT 1 FROM app_support_thread WHERE id = $1', [P])).length
+           && !(await righe('SELECT 1 FROM app_support_message WHERE "threadId" = $1', [P])).length,
+           'il team la cancella, con tutti i messaggi', r.testo);
+  verifica((await leggi(UNO, P)).st === 404 && !(await elenco(UNO)).d.discussioni.some((d) => d.id === P),
+           'per chi l\'aveva aperta non c\'e\' piu\'');
+  verifica((await elimina(AMM, P)).st === 404, 'una seconda volta: 404');
+  const tech = (await aperte(UNO)).d.aperte.tech;
+  r = await elimina(AMM, tech);
+  verifica(r.st === 200 && !(await aperte(UNO)).d.aperte.tech
+           && (await apri(UNO, 'tech', 'The app still crashes on start.')).st === 200,
+           'anche una richiesta aperta: l\'argomento torna libero', r.testo);
+  verifica((await richiesta('POST', '/api/app/supporto/elimina', { corpo: { id: tech } })).st === 401,
+           'senza token: 401');
 } catch (e) {
   console.log(e);
   fallite.push('eccezione: ' + (e?.message || e));

@@ -7,7 +7,8 @@
  *     n'e' una sola aperta per argomento: la successiva quando e' risolta;
  *   - chi l'ha aperta non scrive altro finche' il team non ha risposto; dopo
  *     la prima risposta scrive quanto vuole;
- *   - la risolve il team, e risolta la discussione e' chiusa per tutti.
+ *   - la risolve il team, e risolta la discussione e' chiusa per tutti;
+ *   - il team la puo' anche cancellare per sempre, con i suoi messaggi.
  * Chi amministra (isAdminCompleto) vede tutte le richieste e scrive a nome
  * del team. I feedback sono un'altra cosa: si inviano e basta (app_feedback).
  *
@@ -186,6 +187,15 @@ export async function risolvi(db: any, chi: Chi, id: unknown): Promise<string> {
   const t = await discussione(db, chi, id);
   if (!t) throw new Rifiuto(404, NON_TROVATA);
   return t.resolvedAt;                       // era gia' risolta
+}
+
+/** Una richiesta cancellata per sempre, con i suoi messaggi (ON DELETE
+ *  CASCADE di lib/supportoTabelle.ts). Solo il team. */
+export async function elimina(db: any, chi: Chi, id: unknown): Promise<void> {
+  if (!chi.admin) throw new Rifiuto(403, 'administrators only');
+  await assicuraTabelle(db);
+  const r = await db.query('DELETE FROM app_support_thread WHERE id = $1 RETURNING id', [String(id ?? '')]);
+  if (!r.rows.length) throw new Rifiuto(404, NON_TROVATA);
 }
 
 /** Quanti messaggi aspettano chi chiede: le risposte del team per un

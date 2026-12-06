@@ -22,6 +22,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { avviaPostaFinta } from './postaFinta.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -53,89 +54,6 @@ function verifica(cond, testo, dettaglio = '') {
   }
 }
 
-// ----------------------------------------------------------- posta finta
-const posta = [];
-function decodificaMime(raw) {
-  const parti = raw.split(/\r?\n--[^\r\n]+\r?\n/);
-  const out = [];
-  for (const p of parti) {
-    const i = p.search(/\r?\n\r?\n/);
-    if (i < 0) { out.push(p); continue; }
-    const testa = p.slice(0, i).toLowerCase();
-    let corpo = p.slice(i).replace(/^\r?\n\r?\n/, '');
-    if (testa.includes('content-transfer-encoding: base64')) {
-      corpo = Buffer.from(corpo.replace(/\s+/g, ''), 'base64').toString('utf8');
-    } else if (testa.includes('content-transfer-encoding: quoted-printable')) {
-      const b = Buffer.from(corpo.replace(/=\r?\n/g, '')
-        .replace(/=([0-9A-F]{2})/gi, (_m, h) => String.fromCharCode(parseInt(h, 16))), 'latin1');
-      corpo = b.toString('utf8');
-    }
-    out.push(corpo);
-  }
-  return out.join('\n');
-}
-function oggettoDi(raw) {
-  const m = raw.match(/^Subject: (.*(?:\r?\n[ \t].*)*)/mi);
-  if (!m) return '';
-  return m[1].replace(/\r?\n[ \t]/g, ' ').replace(/=\?utf-8\?([bq])\?([^?]*)\?=/gi, (_x, k, t) =>
-    k.toLowerCase() === 'b' ? Buffer.from(t, 'base64').toString('utf8')
-      : Buffer.from(t.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi,
-        (_m, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8'))
-    .replace(/\?=\s+=\?/g, '');
-}
-function serverPosta() {
-  return new Promise((pronto) => {
-    const srv = net.createServer((sock) => {
-      sock.write('220 prova ESMTP\r\n');
-      let buf = '';
-      let dati = false;
-      let msg = null;
-      let login = 0;
-      sock.on('data', (chunk) => {
-        buf += chunk.toString('utf8');
-        for (;;) {
-          if (dati) {
-            const i = buf.indexOf('\r\n.\r\n');
-            if (i < 0) return;
-            msg.raw = buf.slice(0, i);
-            buf = buf.slice(i + 5);
-            dati = false;
-            msg.testo = decodificaMime(msg.raw);
-            msg.oggetto = oggettoDi(msg.raw);
-            posta.push(msg);
-            sock.write('250 2.0.0 queued\r\n');
-            continue;
-          }
-          const i = buf.indexOf('\r\n');
-          if (i < 0) return;
-          const riga = buf.slice(0, i);
-          buf = buf.slice(i + 2);
-          const cmd = riga.slice(0, 4).toUpperCase();
-          if (login) { login = login === 1 ? 2 : 0; sock.write(login ? '334 UGFzc3dvcmQ6\r\n' : '235 2.7.0 ok\r\n'); continue; }
-          if (cmd === 'EHLO') sock.write('250-prova\r\n250-AUTH PLAIN LOGIN\r\n250-8BITMIME\r\n250 SMTPUTF8\r\n');
-          else if (cmd === 'HELO') sock.write('250 prova\r\n');
-          else if (cmd === 'AUTH') {
-            if (/^AUTH LOGIN/i.test(riga)) { login = 1; sock.write('334 VXNlcm5hbWU6\r\n'); }
-            else sock.write('235 2.7.0 ok\r\n');
-          } else if (cmd === 'MAIL') { msg = { a: [] }; sock.write('250 ok\r\n'); }
-          else if (cmd === 'RCPT') {
-            const a = (riga.match(/<([^>]*)>/) || [])[1] || '';
-            if (a.includes('+rifiuta')) sock.write('550 5.1.1 <' + a + '>: no such user\r\n');
-            else { msg.a.push(a.toLowerCase()); sock.write('250 ok\r\n'); }
-          } else if (cmd === 'DATA') {
-            if (!msg || !msg.a.length) sock.write('554 5.5.1 no valid recipients\r\n');
-            else { dati = true; sock.write('354 go ahead\r\n'); }
-          } else if (cmd === 'QUIT') { sock.write('221 bye\r\n'); sock.end(); }
-          else sock.write('250 ok\r\n');
-        }
-      });
-      sock.on('error', () => {});
-    });
-    srv.listen(0, '127.0.0.1', () => pronto(srv));
-  });
-}
-const perChi = (a) => posta.filter((m) => m.a.includes(a));
-const ultimaPer = (a) => perChi(a).slice(-1)[0];
 const passwordIn = (m) => ((m && m.testo.match(/Password:\s*([A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4})/)) || [])[1] || null;
 
 function portaLibera() {
@@ -168,14 +86,17 @@ await db.query(
      ('vecchio@prova.it', 'So programmare un po''', now() - interval '1 day')`);
 await db.query(`INSERT INTO "BetaAccess"(email, "addedBy") VALUES ('invitato@prova.it', '${ADMIN}')`);
 
-const smtp = await serverPosta();
+const smtp = await avviaPostaFinta();
+const posta = smtp.messaggi;
+const perChi = smtp.perChi;
+const ultimaPer = smtp.ultimaPer;
 const PORTA = await portaLibera();
 const BASE = `http://127.0.0.1:${PORTA}`;
 const env = {
   ...process.env,
   DATABASE_URL: u.toString(), PGSSLMODE: 'disable',
   APP_TOKEN_SECRET: SEGRETO_APP, DASHBOARD_API_SECRET: SEGRETO_DASH,
-  ADMIN_EMAILS: ADMIN, SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.address().port),
+  ADMIN_EMAILS: ADMIN, SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.porta),
   SMTP_USER: 'noreply@prova.it', SMTP_PASS: 'x', EMAIL_FROM: 'Lyra <noreply@prova.it>',
   BETA_CONTROLLO_DOMINIO: '0', NEXT_TELEMETRY_DISABLED: '1',
 };
@@ -309,7 +230,7 @@ try {
   verifica(st === 200, 'il link si salva');
   ({ st, d } = await pannello('anteprima'));
   const ant = ultimaPer(ADMIN);
-  verifica(st === 200 && ant && /Anteprima/.test(ant.oggetto) && ant.testo.includes(LINK) && passwordIn(ant),
+  verifica(st === 200 && ant && /Preview/.test(ant.oggetto) && ant.testo.includes(LINK) && passwordIn(ant),
            'l\'anteprima arriva a chi la chiede, con il link e credenziali di esempio', ant && ant.oggetto);
   await pannello('aggiungi', { email: 'rotto+rifiuta@prova.it' });
   const inizio = new Date().toISOString();
@@ -334,7 +255,7 @@ try {
   verifica(pPrimo && bcrypt.compareSync(pPrimo, x.passwordHash),
            'per le richieste di prima la password nasce all\'invito, e apre l\'account');
   const mv = ultimaPer('vecchio@prova.it');
-  verifica(mv && mv.testo.includes(LINK) && !passwordIn(mv) && /password che usi gi/.test(mv.testo),
+  verifica(mv && mv.testo.includes(LINK) && !passwordIn(mv) && /password you already use/.test(mv.testo),
            'chi aveva gia\' un account riceve il link, senza password');
   x = await riga(`SELECT "invitedAt", "inviteError" FROM "BetaAccount" WHERE email = 'rotto+rifiuta@prova.it'`);
   verifica(x && !x.invitedAt && /550/.test(x.inviteError || ''), 'l\'invito rifiutato dal server di posta si ricorda con il motivo', x && x.inviteError);
@@ -439,7 +360,7 @@ try {
   console.log(e);
 } finally {
   sito.kill('SIGTERM');
-  smtp.close();
+  smtp.chiudi();
   await db.end();
   await new Promise((r) => setTimeout(r, 800));
   await amm.query('DROP DATABASE IF EXISTS prova_beta').catch(() => {});

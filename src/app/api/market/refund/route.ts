@@ -3,7 +3,8 @@ import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
 import { tokenFromRequest, isAdmin, isAdminCompleto } from '@/lib/appToken';
 import { stripeCall, configurato, ErroreStripe } from '@/lib/stripe';
-import { inviaEmail } from '@/lib/mailer';
+import { inviaEsitoRimborso, inviaRimborso } from '@/lib/email/acquisti';
+import { importo as cifra } from '@/lib/email/formati';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -245,11 +246,8 @@ export async function POST(req: NextRequest) {
     // Fuori dalla transazione e senza far fallire nulla: il denaro e' gia'
     // tornato ed e' registrato. Senza la riga, chi apre la conversazione in
     // Messages vede la richiesta chiusa senza sapere com'e' finita.
+    const motivo = String(body.reason || '').trim().slice(0, 500);
     if (claim) {
-      const valuta = String(acq.currency || 'EUR');
-      const cifra = (importo / 100).toFixed(2);
-      const somma = valuta === 'EUR' ? `€${cifra}` : `${cifra} ${valuta}`;
-      const motivo = String(body.reason || '').trim().slice(0, 500);
       try {
         await pool.query(`UPDATE "PerformanceClaim" SET "closedBy" = 'admin' WHERE id = $1`, [claim.id]);
       } catch { /* colonna di marketplace_rimborsi.sql assente: non serve altro */ }
@@ -257,26 +255,31 @@ export async function POST(req: NextRequest) {
         await pool.query(
           `INSERT INTO "ClaimMessage" ("claimId", "userId", "isAdmin", body, "readByUser", "readByAdmin")
            VALUES ($1, NULL, TRUE, $2, FALSE, TRUE)`,
-          [claim.id, `Refunded ${somma}.` + (motivo ? ` Reason: ${motivo}` : '')]);
+          [claim.id, `Refunded ${cifra(importo, String(acq.currency || 'EUR'))}.`
+                     + (motivo ? ` Reason: ${motivo}` : '')]);
       } catch (e) {
         console.error('[refund] conversation line not written:', claim.id, e);
       }
     }
 
-    // ── avviso al compratore ──
+    // ── avviso al compratore: una email per rimborso ──
+    // Da una richiesta, l'esito della richiesta (con l'importo rimborsato);
+    // altrimenti l'avviso del rimborso. Mai tutte e due: sarebbero due email
+    // per lo stesso rimborso.
     if (acq.buyerEmail) {
-      const euro = (c: number) => (c / 100).toFixed(2).replace('.', ',');
-      await inviaEmail(
-        acq.buyerEmail,
-        `Rimborso effettuato — ${acq.artifactName || 'artefatto'}`,
-        [`We have refunded you ${euro(importo)} ${acq.currency || 'EUR'}`,
-         `for your purchase of "${acq.artifactName || 'artifact'}".`,
-         '',
-         body.reason ? `Motivo: ${body.reason}` : '',
-         '',
-         'L\'the amount goes back to the payment method used: your bank can\'',
-         'impiegare qualche giorno lavorativo a renderlo visibile.',
-        ].filter(Boolean).join('\n'));
+      const valuta = String(acq.currency || 'EUR');
+      if (claim) {
+        await inviaEsitoRimborso({
+          email: String(acq.buyerEmail), artefatto: String(acq.artifactName || ''),
+          esito: 'rimborsato', motivo: motivo || undefined, importoCents: importo, valuta,
+          claimId: String(claim.id), daAmministratore: true,
+        });
+      } else {
+        await inviaRimborso({
+          email: String(acq.buyerEmail), artefatto: String(acq.artifactName || 'your artifact'),
+          importoCents: importo, totaleCents: totale, valuta, motivo: motivo || undefined, purchaseId,
+        });
+      }
     }
 
     return NextResponse.json({

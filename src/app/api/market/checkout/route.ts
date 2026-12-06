@@ -199,7 +199,7 @@ async function gestisci(req: NextRequest) {
           currency: valuta,
           unit_amount: div.totalCents,
           product_data: {
-            name: String(art.name || 'Artefatto'),
+            name: String(art.name || 'Artifact'),
             description: String(art.summary || '').slice(0, 300) || undefined,
           },
         },

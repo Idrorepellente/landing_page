@@ -211,7 +211,7 @@ export async function POST(req: NextRequest) {
         `UPDATE "User" SET "twoFactorMode" = $2::two_factor_mode,
                            "twoFactorSince" = NOW() WHERE id = $1`,
         [u.id, modo]);
-      await inviaEmail(u.email, 'Verifica in due passaggi attivata',
+      await inviaEmail(u.email, 'Two-step verification turned on',
         'Two-step verification is now on for your Lyra account.\n'
         + 'If this was not you, contact support right away.');
       return NextResponse.json({ ok: true, twoFactor: modo });
@@ -239,7 +239,7 @@ export async function POST(req: NextRequest) {
         `UPDATE "User" SET "twoFactorMode" = 'none'::two_factor_mode,
                            "twoFactorSecret" = NULL, "twoFactorSince" = NULL
           WHERE id = $1`, [u.id]);
-      await inviaEmail(u.email, 'Verifica in due passaggi disattivata',
+      await inviaEmail(u.email, 'Two-step verification turned off',
         'Two-step verification has been turned off for your Lyra account.\n'
         + 'If this was not you, contact support right away.');
       return NextResponse.json({ ok: true, twoFactor: 'none' });

@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkSecret } from '@/lib/dashApi';
 import { getPool } from '@/lib/pg';
-import { inviaEsitoRimborso, EsitoRimborso } from '@/lib/mailer';
+import { inviaEsitoRimborso, EsitoRimborso } from '@/lib/email/acquisti';
 
 export const runtime = 'nodejs';
 
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
 
     const inviata = await inviaEsitoRimborso({
       email: String(c.email),
-      artefatto: String(c.artefatto || 'artefatto'),
+      artefatto: String(c.artefatto || 'the artifact'),
       esito,
       motivo: String(b?.motivo || '').slice(0, 500) || undefined,
       importoCents: esito === 'rimborsato'

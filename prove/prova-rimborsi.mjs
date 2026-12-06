@@ -20,19 +20,19 @@
  *      motivo; chiusa, nessuno scrive;
  *   F. i controlli del team, solo per chi amministra;
  *   G. il canale generico non tocca piu' le tabelle dei rimborsi;
- *   H. il rimborso da una richiesta (api/market/refund) con uno Stripe finto:
- *      le chiamate a api.stripe.com del sito vanno a un server locale, con un
- *      modulo caricato da NODE_OPTIONS; il codice del sito resta quello vero.
+ *   H. il rimborso da una richiesta (api/market/refund) con uno Stripe finto
+ *      (prove/stripeFinto.mjs): il codice del sito resta quello vero;
+ *   I. cancellare per sempre: solo chi amministra, con la conversazione;
+ *      acquisto e movimenti restano.
  */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import http from 'node:http';
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { avviaStripeFinto } from './stripeFinto.mjs';
 
 const RADICE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -158,30 +158,8 @@ const UNO = token('u-uno', 'uno@prova.it');
 const DUE = token('u-due', 'due@prova.it');
 const AMM = token('u-admin', ADMIN);
 
-// ------------------------------------------------------------- Stripe finto
-// Risponde a ogni chiamata come un rimborso riuscito e la tiene da parte.
-const chiamateStripe = [];
-const stripeFinto = http.createServer((req, res) => {
-  let corpo = '';
-  req.on('data', (d) => { corpo += d; });
-  req.on('end', () => {
-    chiamateStripe.push({ percorso: req.url, corpo: Object.fromEntries(new URLSearchParams(corpo)) });
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ id: 're_finto_' + chiamateStripe.length, status: 'succeeded' }));
-  });
-});
-const PORTA_STRIPE = await portaLibera();
-await new Promise((ok_) => stripeFinto.listen(PORTA_STRIPE, '127.0.0.1', ok_));
-const DEVIA = path.join(os.tmpdir(), `prova-rimborsi-stripe-${process.pid}.cjs`);
-fs.writeFileSync(DEVIA, `const vera = globalThis.fetch;
-globalThis.fetch = function (url, opzioni) {
-  const s = typeof url === 'string' ? url : (url && url.url) || String(url);
-  if (s.startsWith('https://api.stripe.com/')) {
-    return vera(s.replace('https://api.stripe.com', process.env.PROVA_STRIPE_FINTO), opzioni);
-  }
-  return vera(url, opzioni);
-};
-`);
+const stripe = await avviaStripeFinto();
+const chiamateStripe = stripe.chiamate;
 
 // ------------------------------------------------------------- sito
 const PORTA = await portaLibera();
@@ -191,9 +169,7 @@ const env = {
   DATABASE_URL: u.toString(), PGSSLMODE: 'disable',
   APP_TOKEN_SECRET: SEGRETO_APP, DASHBOARD_API_SECRET: SEGRETO_DASH,
   ADMIN_EMAILS: ADMIN, NEXT_TELEMETRY_DISABLED: '1',
-  STRIPE_SECRET_KEY: 'sk_test_finto', STRIPE_WEBHOOK_SECRET: '',
-  NODE_OPTIONS: `--require ${DEVIA}`, PROVA_STRIPE_FINTO: `http://127.0.0.1:${PORTA_STRIPE}`,
-  SMTP_USER: '', SMTP_PASS: '',
+  ...stripe.env, STRIPE_WEBHOOK_SECRET: '', SMTP_USER: '', SMTP_PASS: '',
 };
 const nextBin = require.resolve('next/dist/bin/next', { paths: [RADICE] });
 const sito = spawn(process.execPath, [nextBin, 'start', '-p', String(PORTA), '-H', '127.0.0.1'],
@@ -438,13 +414,39 @@ try {
   r = await rimborsa(AMM, { claimId: C_LIC });
   verifica(r.st === 409 && /closed/.test(r.d.error || '') && chiamateStripe.length === 1,
            'da una richiesta respinta non si rimborsa: 409, niente a Stripe', r.testo);
+
+  console.log('\nI. Cancellare per sempre');
+  const elimina = (tok, id) => richiesta('POST', '/api/app/rimborsi/elimina', { tok, corpo: { id } });
+  r = await elimina(UNO, C1);
+  verifica(r.st === 403 && (await righe('SELECT 1 FROM "PerformanceClaim" WHERE id = $1', [C1])).length === 1,
+           'chi l\'ha aperta non la cancella: 403', r.testo);
+  r = await elimina(DUE, C_R);
+  verifica(r.st === 403, 'nemmeno un altro utente', r.testo);
+  const primaDeiMovimenti = (await righe('SELECT COUNT(*)::int AS n FROM "LedgerEntry"'))[0].n;
+  r = await elimina(AMM, C_R);
+  verifica(r.st === 200 && r.d.eliminata === C_R
+           && !(await righe('SELECT 1 FROM "PerformanceClaim" WHERE id = $1', [C_R])).length
+           && !(await righe('SELECT 1 FROM "ClaimMessage" WHERE "claimId" = $1', [C_R])).length,
+           'chi amministra la cancella, con tutta la conversazione', r.testo);
+  verifica((await righe('SELECT status FROM "Purchase" WHERE id = $1', ['p-uno-rimb']))[0].status === 'refunded'
+           && (await righe('SELECT COUNT(*)::int AS n FROM "LedgerEntry"'))[0].n === primaDeiMovimenti,
+           'l\'acquisto resta rimborsato e i movimenti restano');
+  r = await leggi(UNO, C_R);
+  verifica(r.st === 404 && !(await elenco(UNO)).d.richieste.some((x) => x.id === C_R),
+           'per chi l\'aveva aperta non c\'e\' piu\'', r.testo);
+  r = await elimina(AMM, C_R);
+  verifica(r.st === 404, 'una seconda volta: 404', r.testo);
+  r = await elimina(AMM, C1);
+  verifica(r.st === 200 && (await aperta(UNO, 'a-pagato')).d.id === null,
+           'anche una richiesta aperta: l\'acquisto torna libero per una nuova', r.testo);
+  r = await richiesta('POST', '/api/app/rimborsi/elimina', { corpo: { id: C2 } });
+  verifica(r.st === 401, 'senza token: 401', r.testo);
 } catch (e) {
   fallite.push('eccezione: ' + (e?.stack || e));
   console.log(e);
 } finally {
   sito.kill('SIGTERM');
-  stripeFinto.close();
-  fs.rmSync(DEVIA, { force: true });
+  stripe.chiudi();
   await db.end();
   await amm.query(`DROP DATABASE IF EXISTS ${DB_NOME} WITH (FORCE)`).catch(() => {});
   await amm.end();

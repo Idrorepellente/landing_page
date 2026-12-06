@@ -149,6 +149,12 @@
       "sql": "SELECT m.id, m.body, m.\"createdAt\", m.\"senderId\", COALESCE(u.\"displayName\", u.username, u.email) AS sender FROM \"Message\" m JOIN \"User\" u ON u.id = m.\"senderId\" WHERE m.\"conversationId\" = %s ORDER BY m.\"createdAt\" ASC",
       "userParam": null
     },
+    "475cb27944360aaaebe31816cd385e02": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "DELETE FROM \"Conversation\" WHERE id = %s RETURNING id",
+      "userParam": null
+    },
     "48ceb27baf59878309ffbfab7e0b2ae9": {
       "source": "web_db.py",
       "sql": "INSERT INTO \"Message\"(id, body, \"conversationId\", \"senderId\", \"createdAt\") VALUES (%s, %s, %s, %s, now())",
@@ -212,6 +218,12 @@
       "source": "web_db.py",
       "sql": "SELECT status::text AS s FROM \"Purchase\" WHERE \"artifactId\" = %s AND \"buyerId\" = %s",
       "userParam": 1
+    },
+    "66994d0d48b251d2d42d49fc9206c1b0": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "DELETE FROM \"Message\" WHERE \"conversationId\" = %s RETURNING \"conversationId\"",
+      "userParam": null
     },
     "68bfe78b93d27500ee65a464ff2ff1d2": {
       "source": "web_db.py",
@@ -347,6 +359,12 @@
     "b68c4fd92afec3d9d44dc321131f0414": {
       "source": "auth.py",
       "sql": "CREATE INDEX IF NOT EXISTS \"LoginEvent_at_idx\" ON \"LoginEvent\" (\"at\" DESC)",
+      "userParam": null
+    },
+    "b84db060121cd23d8cf961b4e83b0b9f": {
+      "admin": true,
+      "source": "web_db.py",
+      "sql": "DELETE FROM \"ConversationParticipant\" WHERE \"conversationId\" = %s RETURNING \"conversationId\"",
       "userParam": null
     },
     "b9964900a484fe52f413a7915e4d2c62": {

@@ -48,6 +48,7 @@ import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/pg';
 import { nomeUtenteLibero, nuovoId } from '@/lib/utenti';
 import { inviaEmailEsito, postaConfigurata, trasportoCondiviso } from '@/lib/mailer';
+import { emailInvito } from '@/lib/email/invitoBeta';
 import {
   ammessoInBeta, BETA_IN_LISTA, BETA_NON_AMMESSO, BETA_SENZA_ACCOUNT,
 } from '@/lib/beta';
@@ -566,82 +567,6 @@ async function passwordPerInvito(db: any, r: Riga): Promise<string | null> {
   await db.query('UPDATE "BetaAccount" SET "passwordCifrata" = $2 WHERE email = $1',
                  [r.email, cifraPassword(pw)]);
   return pw;
-}
-
-function esc(t: string): string {
-  return String(t ?? '').replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
-}
-
-/**
- * Il testo dell'invito. In italiano, come il form da cui arrivano le
- * richieste, con una parte in inglese: l'app e' in inglese, e chi e' stato
- * aggiunto dal pannello puo' non parlare italiano.
- */
-export function emailInvito(d: { email: string; password: string | null; link: string;
-                                 anteprima?: boolean }): { oggetto: string; testo: string; html: string } {
-  const pw = d.password;
-  const oggetto = (d.anteprima ? '[Anteprima] ' : '')
-    + 'Lyra · il tuo accesso alla beta (your beta access)';
-  const passoAccesso = pw
-    ? 'Aprila e premi «Sign in»: entra con l\'email e la password qui sotto. '
-      + 'Al primo accesso l\'app ti chiede di sceglierne una tua: questa serve solo '
-      + 'per entrare la prima volta.'
-    : 'Aprila e premi «Sign in»: entra con questo indirizzo e la password che usi '
-      + 'già. Non la ricordi? Nell\'app: «Forgotten your password?».';
-  const passoEn = pw
-    ? 'Open it and press «Sign in» with the email and password above. On your first '
-      + 'sign-in the app asks you to choose your own password: this one only works once.'
-    : 'Open it and press «Sign in» with this address and the password you already use '
-      + '(forgot it? «Forgotten your password?» in the app).';
-
-  const testo = [
-    'La beta di Lyra è aperta, e tu sei dentro.',
-    '',
-    `1. Scarica l'app: ${d.link}`,
-    `2. ${passoAccesso}`,
-    '',
-    `   Email:    ${d.email}`,
-    ...(pw ? [`   Password: ${pw}`] : []),
-    '',
-    'Hai domande o qualcosa non va? Rispondi a questa email.',
-    '',
-    '— English —',
-    'Lyra\'s beta is open and you are in.',
-    `1. Download the app: ${d.link}`,
-    `2. ${passoEn}`,
-    '',
-    'Hai ricevuto questa email perché il tuo indirizzo è stato iscritto alla beta di '
-      + 'Lyra. Se non sei stato tu, ignorala: l\'account non verrà usato.',
-  ].join('\n');
-
-  const riga = (k: string, v: string, mono = false) =>
-    `<tr><td style="padding:7px 14px 7px 0;color:#6b7280;font-size:13px;white-space:nowrap">${k}</td>`
-    + `<td style="padding:7px 0;font-size:15px;${mono
-      ? 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;font-weight:600'
-      : 'font-weight:600'}">${esc(v)}</td></tr>`;
-
-  const html = `
-<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:8px 4px;color:#18181b;line-height:1.55">
-  <p style="margin:0 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6b7280">Lyra · Beta</p>
-  <h2 style="margin:0 0 18px;font-size:21px;line-height:1.3">La beta di Lyra è aperta, e tu sei dentro.</h2>
-  <p style="margin:0 0 10px;font-size:15px"><b>1.</b> Scarica l'app.</p>
-  <p style="margin:0 0 18px"><a href="${esc(d.link)}" style="display:inline-block;padding:11px 20px;background:#1800ac;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px">Scarica Lyra</a></p>
-  <p style="margin:0 0 10px;font-size:15px"><b>2.</b> ${esc(passoAccesso)}</p>
-  <table style="border-collapse:collapse;margin:4px 0 18px;padding:12px 16px;background:#f5f6f8;border-radius:8px;display:block">
-    ${riga('Email', d.email)}
-    ${pw ? riga('Password', pw, true) : ''}
-  </table>
-  <p style="margin:0 0 18px;font-size:13px;color:#6b7280">Se il pulsante non si apre, copia questo indirizzo nel browser:<br><span style="word-break:break-all">${esc(d.link)}</span></p>
-  <p style="margin:0 0 22px;font-size:14px">Hai domande o qualcosa non va? Rispondi a questa email.</p>
-  <div style="border-top:1px solid #e5e7eb;padding-top:14px;font-size:13px;color:#4b5563">
-    <p style="margin:0 0 6px"><b>English</b> — Lyra's beta is open and you are in.</p>
-    <p style="margin:0 0 6px">1. Download the app with the button above.</p>
-    <p style="margin:0">2. ${esc(passoEn)}</p>
-  </div>
-  <p style="margin:22px 0 0;font-size:11px;color:#9aa1ab">Hai ricevuto questa email perché il tuo indirizzo è stato iscritto alla beta di Lyra. Se non sei stato tu, ignorala: l'account non verrà usato.</p>
-</div>`;
-  return { oggetto, testo, html };
 }
 
 async function spedisci(db: any, r: Riga, link: string,
