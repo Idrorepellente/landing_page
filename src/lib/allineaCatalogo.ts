@@ -133,6 +133,13 @@ async function confronta(db: any): Promise<boolean> {
   const t = await db.query(
     `SELECT to_regclass('"SubscriptionPlan"') AS piani, to_regclass('"AppSetting"') AS imp`);
   if (!t.rows[0]?.piani || !t.rows[0]?.imp) return false;   // tabelle da creare
+  // Una colonna di "User" arrivata con un rilascio in cui i piani non sono
+  // cambiati: l'impronta è la stessa, e senza questo controllo il database
+  // risulterebbe allineato e la colonna non nascerebbe mai.
+  if (await esiste(db, 'User')) {
+    const ci = await colonne(db, 'User');
+    if (COLONNE_UTENTE.some(([nome]) => !ci.has(nome))) return false;
+  }
   const r = await db.query(
     `SELECT tier, code, name, tagline, "monthlyCents", "annualCents",
             currency, features, active
@@ -204,6 +211,10 @@ const COLONNE_UTENTE: [string, string][] = [
   ['subscriptionCancelAt', 'TIMESTAMPTZ'],
   ['subscriptionTrialEnd', 'TIMESTAMPTZ'],
   ['trialUsedAt', 'TIMESTAMPTZ'],
+  // la rilettura da Stripe (lib/allineaAbbonamento.ts): l'ultima volta, e
+  // fino a quando rileggere spesso dopo l'apertura del portale
+  ['subscriptionCheckedAt', 'TIMESTAMPTZ'],
+  ['subscriptionWatchUntil', 'TIMESTAMPTZ'],
 ];
 
 /** Lo schema degli abbonamenti (lo stesso di marketplace_abbonamenti.sql),

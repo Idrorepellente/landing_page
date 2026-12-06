@@ -129,7 +129,13 @@ export function versioneApi(): string {
 export async function stripeCall(
   path: string,
   data?: Record<string, any>,
-  opts: { method?: string; idempotencyKey?: string; stripeAccount?: string } = {},
+  opts: {
+    method?: string; idempotencyKey?: string; stripeAccount?: string;
+    /** Oltre questo tempo la chiamata si interrompe (TimeoutError). Per le
+     *  letture fatte mentre qualcuno aspetta una risposta che non dipende
+     *  da Stripe; senza, si aspetta quanto serve. */
+    timeoutMs?: number;
+  } = {},
 ): Promise<any> {
   const key = chiaveSegreta();
   if (!key) throw new ErroreStripe(500, 'config', 'STRIPE_SECRET_KEY is not set');
@@ -148,6 +154,7 @@ export async function stripeCall(
     headers,
     body,
     cache: 'no-store',
+    signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
   });
 
   const testo = await res.text();

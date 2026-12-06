@@ -21,6 +21,7 @@ import {
   statoAbbonamento, piani, puoPubblicare, provaDisponibile, TIER_MAX,
 } from '@/lib/abbonamenti';
 import { configurato, ambienteStripe } from '@/lib/stripe';
+import { allineaSeServe } from '@/lib/allineaAbbonamento';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
   }
   const pool = getPool();
+
+  // Prima di rispondere, se è il suo turno, lo stato si rilegge da Stripe:
+  // un evento perso o letto male non deve restare sullo schermo per sempre
+  // (lib/allineaAbbonamento.ts dice quando, e perché).
+  await allineaSeServe(pool, auth.uid);
 
   const [st, listaPiani, bloccato, admin, prova] = await Promise.all([
     statoAbbonamento(auth.uid, pool),

@@ -207,6 +207,17 @@ async function provaDatabase(url) {
   const dopo = (await piani(pool)).map((x) => String(x.updatedAt));
   verifica(st2.allineato && !st2.scritto && JSON.stringify(prima) === JSON.stringify(dopo),
            'nessuna scrittura se il database ha già il catalogo', JSON.stringify(st2));
+  // un rilascio che aggiunge colonne a "User" senza cambiare i piani (la
+  // rilettura da Stripe, lib/allineaAbbonamento.ts): l'impronta resta uguale
+  await pool.query(`ALTER TABLE "User" DROP COLUMN "subscriptionCheckedAt", DROP COLUMN "subscriptionWatchUntil"`);
+  alli._dimentica();
+  const st2b = await alli.assicuraCatalogo(pool);
+  const col2 = new Set((await pool.query(`SELECT column_name FROM information_schema.columns WHERE table_name = 'User'`)).rows.map((x) => x.column_name));
+  const desk2 = (await piani(pool)).find((x) => x.tier === 4);
+  verifica(st2b.allineato && !st2b.errore && col2.has('subscriptionCheckedAt') && col2.has('subscriptionWatchUntil')
+           && desk2.prod === 'prod_desk',
+           'una colonna nuova di "User" nasce anche con i piani già giusti (e i piani restano com\'erano)',
+           JSON.stringify(st2b));
 
   console.log('\nE. Un prezzo cambiato a mano nel database torna come nel catalogo');
   await pool.query(`UPDATE "SubscriptionPlan" SET "monthlyCents" = 2900, name = 'Pro+' WHERE tier = 1`);

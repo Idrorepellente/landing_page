@@ -1,15 +1,23 @@
 /**
- * Uno Stripe finto per le prove del sito: risponde a ogni chiamata come a un
- * rimborso riuscito e la tiene da parte. Le chiamate del sito a
+ * Uno Stripe finto per le prove del sito. Le chiamate del sito a
  * https://api.stripe.com arrivano qui grazie a un modulo caricato con
  * NODE_OPTIONS nel processo di `next start`: il codice del sito resta quello
  * vero.
  *
- *   const stripe = await avviaStripeFinto();
- *   const env = { ...process.env, ...stripe.env };   // per `next start`
+ * Di suo risponde a ogni chiamata come a un rimborso riuscito e la tiene da
+ * parte. Chi ha bisogno di altro passa `rispondi`, che vede ogni chiamata e
+ * può dare la sua risposta (anche in ritardo, o con un errore); se non
+ * risponde nulla vale la risposta di sempre.
+ *
+ *   const stripe = await avviaStripeFinto();            // o avviaStripeFinto(rispondi)
+ *   const env = { ...process.env, ...stripe.env };       // per `next start`
  *   ...
- *   stripe.chiamate            // [{ percorso, corpo }]: corpo e' il modulo inviato
+ *   stripe.chiamate            // [{ metodo, percorso, corpo }]: corpo e' il modulo inviato
  *   stripe.chiudi();
+ *
+ *   rispondi({ metodo, percorso, corpo }) →
+ *       undefined                              la risposta di sempre
+ *     | { json, stato = 200, ritardoMs = 0 }   questa
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -26,15 +34,22 @@ globalThis.fetch = function (url, opzioni) {
 };
 `;
 
-export function avviaStripeFinto() {
+export function avviaStripeFinto(rispondi) {
   const chiamate = [];
   const srv = http.createServer((req, res) => {
     let corpo = '';
     req.on('data', (d) => { corpo += d; });
     req.on('end', () => {
-      chiamate.push({ percorso: req.url, corpo: Object.fromEntries(new URLSearchParams(corpo)) });
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ id: 're_finto_' + chiamate.length, status: 'succeeded' }));
+      const chiamata = { metodo: req.method, percorso: req.url,
+                         corpo: Object.fromEntries(new URLSearchParams(corpo)) };
+      chiamate.push(chiamata);
+      const r = rispondi ? rispondi(chiamata) : undefined;
+      const manda = () => {
+        if (res.destroyed) return;
+        res.writeHead(r?.stato || 200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(r ? r.json : { id: 're_finto_' + chiamate.length, status: 'succeeded' }));
+      };
+      if (r?.ritardoMs) setTimeout(manda, r.ritardoMs); else manda();
     });
   });
   const devia = path.join(os.tmpdir(), `prova-stripe-finto-${process.pid}-${Date.now()}.cjs`);
@@ -47,7 +62,11 @@ export function avviaStripeFinto() {
         chiamate,
         env: { STRIPE_SECRET_KEY: 'sk_test_finto', NODE_OPTIONS: `--require ${devia}`,
                PROVA_STRIPE_FINTO: `http://127.0.0.1:${porta}` },
-        chiudi: () => { srv.close(); fs.rmSync(devia, { force: true }); },
+        chiudi: () => {
+          srv.closeAllConnections?.();
+          srv.close();
+          fs.rmSync(devia, { force: true });
+        },
       });
     });
   });

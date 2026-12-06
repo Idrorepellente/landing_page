@@ -12,7 +12,9 @@
  * Un cambio fatto nel portale NON viene scritto da qui: arriva come webhook
  * (`customer.subscription.updated` o `.deleted`) e lo scrive quello. Cosi' il
  * database dice sempre cio' che Stripe sa, anche quando il cambio parte da
- * una email di Stripe invece che dalla nostra applicazione.
+ * una email di Stripe invece che dalla nostra applicazione. Da qui si apre
+ * solo la finestra in cui lo stato si rilegge spesso da Stripe
+ * (lib/allineaAbbonamento.ts), nel caso l'evento tardi o non arrivi.
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
@@ -20,6 +22,7 @@ import { getPool } from '@/lib/pg';
 import { tokenValido } from '@/lib/appToken';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { assicuraCatalogo, spiegaSchema } from '@/lib/allineaCatalogo';
+import { attendiCambio } from '@/lib/allineaAbbonamento';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,6 +73,9 @@ export async function POST(req: NextRequest) {
       customer,
       return_url: `${baseUrl(req)}/pricing?from=portal`,
     });
+    // Da qui la persona cambia qualcosa fuori dall'app: per un po' lo stato
+    // si rilegge spesso da Stripe, nel caso l'evento tardi o non arrivi.
+    await attendiCambio(pool, auth.uid);
     return NextResponse.json({ ok: true, url: sess.url });
   } catch (e: any) {
     const st = e instanceof ErroreStripe ? e.status : 500;
