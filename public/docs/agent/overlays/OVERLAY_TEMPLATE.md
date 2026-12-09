@@ -117,8 +117,10 @@ promoting its result. An overlay without that script does not have it.
 
 The known keys are `retrain_every_days`, `retrain_every_bars`,
 `retrain_on_drawdown_pct`, `data_refresh_every_days`. Sources are declared in
-`required_external_data` (news, macro, fundamentals, rates): if you do not say
-how often to refresh them, each one's typical cadence is used.
+`required_external_data` (`news`, `news_volume`, `macro`, `fundamentals`,
+`rates`, or a category created on the Data page): if you do not say how often
+to refresh them, each one's typical cadence is used. A category is kept up to
+date by its own source (Studio › Data sources), not by the overlay.
 
 ## One file or a folder?
 
@@ -142,8 +144,11 @@ themselves on the first save from Studio.
 ### When the system does not know the data: the port
 
 For a source the system does not know — a proprietary feed, an archive of your
-own — you need a **port**. In the folder form it lives inside, next to the
-artifact:
+own — you need a **port** (or, better when other artifacts could use the same
+data, a data category with its source: Studio › Data sources). In the folder
+form the port lives inside, next to the artifact. It is the only file of the
+artifact allowed to use the network and Lyra's `data.*` modules; on the
+marketplace an artifact whose port goes on the network cannot be sold:
 
 ```
 overlays/<key>/data_port.py
@@ -157,35 +162,6 @@ overlays/<key>/data_port.py
 
 (If the artifact is still a single file, the port is a file alongside it:
 `overlays/<key>_data_port.py`.)
-
-## Complete example: an overlay that uses news
-
-`overlays/news_pressure/` is a working example of an overlay with external
-data. Two files:
-
-```
-overlays/news_pressure/
-    overlay.py       META + compute — the daily news counts of data/news/
-    data_port.py     fetch()        — downloads the news into data/news/
-```
-
-The point to grasp: **`overlay.py` knows nothing about downloading**. It reads
-the category `news` through the SDK (`core.node_data.daily_counts("news")`: how
-many rows per day across its files) and that is all, in backtest and live.
-Only who fills that folder changes — past files in backtest, the port live.
-
-Two practical details the example shows:
-
-- **An overlay does not read files.** It reads a data category through the
-  SDK, by name and never by path: `daily_counts(kind)` for per-day counts,
-  `data_series` / `custom_series` for values aligned to dates. The **port**,
-  on the other hand, may use the network and Lyra's `data.*` modules, and
-  write into `data/`: fetching data is its job.
-- **Without an archive the overlay stays transparent** (multiplier 1.0), it
-  does not zero the exposure. Returning zero for missing data would empty the
-  portfolio because of a file problem.
-
-If you do not need it, it is deleted with the folder: `overlays/news_pressure/`.
 
 ### Backtest and live: what changes for the port
 
@@ -218,3 +194,42 @@ def fetch(base_path, *, symbols=None, start=None, end=None,
 **The artifact knows nothing about any of this.** It reads its folder and that
 is all, identical in both worlds. It is the only way for what you measure to be
 what you run.
+
+## Complete example: an overlay that uses news
+
+`overlays/news_pressure/` is a working example of an overlay with external
+data. One file:
+
+```
+overlays/news_pressure/
+    overlay.py       META + compute — the articles counted every day, from data/news_volume/
+```
+
+The point to grasp: **`overlay.py` knows nothing about downloading**. It
+declares the category it reads (`"required_external_data": ["news_volume"]`)
+and its cadence, and reads it through the SDK
+(`core.node_data.daily_total("news_volume", "articles")`: for every day, the
+sum over all the files and how many files have that day), in backtest and
+live. The category has its own source (`data/fonti/news_volume.py`: the
+articles GDELT counts, the same number in the archive and live), which the
+system keeps up to date — no port needed.
+
+Three practical details the example shows:
+
+- **An overlay does not read files.** It reads a data category through the
+  SDK, by name and never by path: `daily_total(kind, column)` or
+  `daily_counts(kind)` for per-day totals, `data_series` / `custom_series` for
+  values aligned to dates. A **port** (`data_port.py`, below) is only for data
+  no category provides: it may use the network and Lyra's `data.*` modules,
+  and write into `data/`.
+- **Without an archive the overlay stays transparent** (multiplier 1.0), it
+  does not zero the exposure. Returning zero for missing data would empty the
+  portfolio because of a file problem. A day the archive does not cover is
+  "unknown", not "zero news".
+- **The decision of a day uses the day before**: a day is counted when it is
+  over, so the news of today are not known while today is traded. The norm
+  comes from the archive, not from the series the overlay receives: backtest
+  and live give the same exposure on the same day.
+
+If you do not need it, it is deleted with the folder: `overlays/news_pressure/`.
+

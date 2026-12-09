@@ -1538,7 +1538,7 @@ A strategy can declare `allowed_asset_classes = {AssetClass.EQUITY_STOCK, AssetC
 
 ### Policy rates (FRED) for FX carry strategies
 
-For strategies needing central bank rates (e.g. `fx_carry`), the framework provides a dedicated loader reading from the `data/cache_rates/` cache. Downloading is handled by the `scripts/download_fred_rates.py` script (requires `FRED_API_KEY` in `.env`).
+For strategies needing central bank rates (e.g. `fx_carry`), the framework provides a dedicated loader reading from the `data/cache_rates/` cache. Downloading is handled by the `scripts/download_fred_rates.py` script (requires the FRED API key, set by the user in Settings › Brokers and data keys).
 
 #### Loader API
 
@@ -1894,7 +1894,7 @@ fields keep their meaning ([Maintenance](#maintenance-retraining-and-data-freshn
   the return of `t`. Shift the weights (`weights.shift(1) * returns`), never the
   returns.
 - **Data only from the loaders**: `data.loader.load_universe` (and the other
-  loaders of the [marketplace SDK](#code-for-the-marketplace)) return
+  loaders of the [loader API](#loader-api)) return
   `{symbol: DataFrame}` with lowercase `open, high, low, close, volume`. Through
   them the system cuts the data at the hidden boundary of an agent objective
   and records which symbols the strategy read (the coverage shown on the
@@ -2946,6 +2946,7 @@ No file in `tests/`, no circular imports, no dependency outside the strategy's f
 ---
 
 *Document version: 2.3 (catastrophic floor carve-out for diversified long-only baskets: `exit_catastrophic_sl_pct=None` mandatory; applied to momentum, quality_lv, value, ising_inverse)*
+
 ---
 
 ## Live: context, state and exits

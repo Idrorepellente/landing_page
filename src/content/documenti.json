@@ -2,8 +2,8 @@
   "guidaUtente": {
     "file": "/docs/lyra-user-guide.pdf",
     "titolo": "User guide",
-    "pagine": 123,
-    "byte": 22967301
+    "pagine": 140,
+    "byte": 24568631
   },
   "guide": [
     {
@@ -11,23 +11,23 @@
       "titolo": "Writing strategies",
       "etichetta": "Strategie",
       "descrizione": "Il contratto, il descrittore, l'allocatore, le uscite e il live; e le strategie disegnate come grafo di nodi.",
-      "pagine": 83,
+      "pagine": 93,
       "fonti": [
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 940997
+      "byte": 684974
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
       "titolo": "Writing overlays",
       "etichetta": "Overlay",
       "descrizione": "Quanta esposizione dell'ensemble tenere: il contratto, un esempio che funziona, la manutenzione e i dati esterni.",
-      "pagine": 8,
+      "pagine": 9,
       "fonti": [
         "overlays/OVERLAY_TEMPLATE.md"
       ],
-      "byte": 359453
+      "byte": 109305
     },
     {
       "file": "/docs/lyra-guide-weight-modes.pdf",
@@ -38,18 +38,18 @@
       "fonti": [
         "weights/WEIGHT_MODE_TEMPLATE.md"
       ],
-      "byte": 362702
+      "byte": 112831
     },
     {
       "file": "/docs/lyra-guide-metrics.pdf",
       "titolo": "Writing metrics",
       "etichetta": "Metriche",
       "descrizione": "Un numero o un grafico sull'equity di uno stream o di un ensemble: le serie, i dati del sistema, gli esempi.",
-      "pagine": 14,
+      "pagine": 15,
       "fonti": [
         "metrics/METRIC_TEMPLATE.md"
       ],
-      "byte": 417273
+      "byte": 159588
     }
   ],
   "agente": [
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3237,
-      "sha256": "82712c909d1f6437ee237e8959f36b01f271249af74c5947838a7a7919fc8e8c",
-      "byte": 152688
+      "righe": 3238,
+      "sha256": "dccf2f8e092f0877fc26ea56ec0a5f5439fc853563aa5aceea3582f40c0f6080",
+      "byte": 152717
     },
     {
       "chiave": "strategy_blueprint",
@@ -89,9 +89,9 @@
       "file": "/docs/agent/overlays/OVERLAY_TEMPLATE.md",
       "uso": "scrivere un overlay di esposizione",
       "usoEn": "writing an exposure overlay",
-      "righe": 220,
-      "sha256": "30737ef3b2422deac850e6e4b932573d4960ef55a2e9400437783dd796d29b0c",
-      "byte": 9432
+      "righe": 235,
+      "sha256": "bc743391f748459512a82f4f794714eb2124eafac1fdf261fa2e4c3790735b57",
+      "byte": 10451
     },
     {
       "chiave": "metric",
@@ -136,6 +136,6 @@
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 89120
+    "byte": 89581
   }
 }
