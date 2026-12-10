@@ -107,16 +107,16 @@ state — and it is almost always the right choice:
 ## 4. The market — you create it
 
 The market declares which rule to use, on which **driver** to read it, and to
-which **symbols** to apply it. It is created from the **Markets** page, not by
-the agent.
+which **symbols** to apply it. It is created in **Settings › Market rules**,
+tab **Markets**, not by the agent.
 
 The reason lies in the nature of the choice: the driver is the series that
 represents the market (equities → SPY, crypto → BTC), and the symbols are the
 ones you actually trade. These decisions depend on your universe, not on the
 logic.
 
-When you write a new rule, it appears among those selectable on the Markets
-page: from there you choose where to apply it.
+When you write a new rule, it appears in the Rules tab and among those
+selectable in the Markets tab: from there you choose where to apply it.
 
 ## 5. Who writes what
 
@@ -124,13 +124,14 @@ page: from there you choose where to apply it.
 
     write_artifact(kind="regime_logic", name="my_rule", files={"my_rule.py": "..."})
 
-**You create the MARKET**, from the Markets page. This is not a technical
-limitation: the market decides *which symbols* the rule applies to, and that is
-a choice that requires knowing what you actually trade. A well-written rule
+**You create the MARKET**, in the Markets tab of Settings › Market rules. This
+is not a technical limitation: the market decides *which symbols* the rule
+applies to, and that is a choice that requires knowing what you actually
+trade. A well-written rule
 hooked to `match: [".*"]` applies to everything, and nobody notices until the
 results change for no apparent reason.
 
-Once written, the rule appears among those selectable on the Markets page. From
+Once written, the rule appears among those selectable in the Markets tab. From
 there you choose which market to use it on, with which driver and which
 parameters.
 
@@ -146,9 +147,10 @@ because it looks installed.
 
 ## 6. Where to see them
 
-The **Markets** page of the dashboard: list of markets, the rule attached, the
-driver in use, the current state and its history. Parameters can be changed
-from there too, without touching the files.
+**Settings › Market rules**. The **Markets** tab: list of markets, the rule
+attached, the driver in use, the current state and its history; parameters can
+be changed from there too, without touching the files. The **Rules** tab: the
+rules, with their code.
 
 If a market you wrote does not appear, in this order:
 

@@ -1,11 +1,14 @@
-# Regime rule template
+# Market rule template
 
-A **rule** is the detection logic itself: it receives the driver series and
-returns the state of the market. **Markets** (`regime/markets/*.py`) only
-declare which rule to inherit.
+A **market rule** (a *regime rule* in the code) is the detection logic
+itself: it receives the driver series and returns the state of the market.
+**Markets** (`regime/markets/*.py`) only declare which rule to inherit.
 
-One file = one rule. Create and edit it from the **Markets → Rules** section
-of the dashboard, or by writing the file here.
+One file = one rule, `regime/logics/<key>.py`. Create and edit it in
+**Settings › Market rules**, tab **Rules** (Create rule, Template, Save), ask
+the agent for one (kind `regime_logic`), or write the file here. A rule can be
+published on the marketplace (**Market rules**), and travels with the projects
+whose markets use it.
 
 ## Contract
 
@@ -91,6 +94,7 @@ date and treats the dates before the first value as `neutral`.
 
 ## After saving
 
-Rules are hot-reloaded: the new one appears immediately in the list and in the
-dropdown of the markets Configuration tab. A backtest already running does not
-change mid-flight — the regime snapshot is built at the start of the run.
+Rules are hot-reloaded: the new one appears immediately in the list of the
+Rules tab and in the rule dropdown of the Markets tab (Settings › Market
+rules). A backtest already running does not change mid-flight — the regime
+snapshot is built at the start of the run.

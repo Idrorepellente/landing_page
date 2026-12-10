@@ -185,6 +185,8 @@ const VIE = {
   'formato costruito a runtime': 'def f(o, t):\n    return t.format(o)\n',
   'seed globale': 'import numpy as np\nnp.random.seed(1)\n',
   'stringa dunder': 'def f(g):\n    return g["__builtins__"]\n',
+  // con un'altra codifica Python leggerebbe dal disco codice diverso da questo
+  'codifica utf-7': '# -*- coding: utf-7 -*-\nx = 1 +AGE-\n',
 };
 for (const [nome, codice] of Object.entries(VIE)) {
   e = await vc.verificaCodice([{ name: 'strategy.py', code: codice }], 'STRATEGY', 'mia');
@@ -198,6 +200,48 @@ verifica(!e.ok, 'una porta sui dati non va nel marketplace (va in rete)', JSON.s
 const r = vc.rifiuto(e);
 verifica(r.code === 'codice_non_ammesso' && r.error.includes('Fix these lines') && r.problems.length,
          'il rifiuto per l\'app: il motivo e le righe');
+
+console.log('\nE. Le fonti delle categorie di dati');
+const FONTE = `import pandas as pd
+from data.fonti.rete import get, key
+
+DESCRIPTION = "Meteo"
+HOSTS = ["api.meteo.example"]
+REQUIRES = ["METEO_API_KEY"]
+KEY = "index"
+
+
+def fetch(name, since, until, *, base_path, log):
+    r = get("https://api.meteo.example/v1", params={"city": name, "key": key("METEO_API_KEY")})
+    df = pd.DataFrame(r.json()["data"])
+    df["date"] = pd.to_datetime(df["date"])
+    return df.set_index("date")
+`;
+e = await vc.verificaCodice([{ name: '_source.py', code: FONTE }, { name: 'category.json', code: '{}' }],
+                            'DATA_CATEGORY', 'meteo');
+verifica(e.ok, 'una categoria di dati con la sua fonte (data.fonti.rete, HOSTS, REQUIRES)',
+         JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
+                             { name: 'data/meteo/_source.py', code: FONTE },
+                             { name: 'data/meteo/category.json', code: '{}' }], 'STRATEGY', 'mia');
+verifica(e.ok, 'una strategia con la categoria che legge, fonte compresa', JSON.stringify(e.problemi));
+const FONTI_NO = {
+  'requests': FONTE.replace('from data.fonti.rete import get, key', 'import requests'),
+  'senza HOSTS': FONTE.replace('HOSTS = ["api.meteo.example"]\n', ''),
+  'HOSTS con un IP': FONTE.replace('"api.meteo.example"]', '"10.0.0.1"]'),
+  'chiave dell\'app': FONTE.replace('"METEO_API_KEY"]', '"DASHBOARD_API_SECRET"]'),
+  'chiave Polygon verso un altro host': FONTE.replace('"METEO_API_KEY"]', '"POLYGON_API_KEY"]'),
+  'una parte di Lyra': FONTE.replace('import pandas as pd', 'import pandas as pd\nfrom data.loader import load_universe'),
+};
+for (const [nome, codice] of Object.entries(FONTI_NO)) {
+  e = await vc.verificaCodice([{ name: '_source.py', code: codice }], 'DATA_CATEGORY', 'meteo');
+  verifica(!e.ok && e.problemi.length, `fonte rifiutata: ${nome}`, JSON.stringify(e.problemi));
+}
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'from data.fonti.rete import get\n' }], 'STRATEGY', 'mia');
+verifica(!e.ok, 'una strategia non usa la rete delle fonti', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
+                             { name: 'data/meteo/MILANO.parquet', code: 'x' }], 'STRATEGY', 'mia');
+verifica(!e.ok, 'i file di dati di una categoria non entrano', JSON.stringify(e.problemi));
 
 console.log('\nD. Cio\' che arriva dall\'app');
 let f = vc.fileDaPubblicazione('STRATEGY', 'mia', 'X = 1\n', '[]');

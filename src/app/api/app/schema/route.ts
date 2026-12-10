@@ -20,7 +20,9 @@ export const dynamic = 'force-dynamic';
  * senza effetti collaterali.
  */
 
-const NEW_KINDS = ['METRIC', 'REGIME', 'PROJECT'];
+// DATA_CATEGORY: una categoria di dati con la fonte che la scarica (l'app,
+// dashboard/marketplace_pacchetti.py). Le market rules restano REGIME.
+const NEW_KINDS = ['METRIC', 'REGIME', 'PROJECT', 'DATA_CATEGORY'];
 
 // Copiate dall'elenco autorevole in dashboard/web_db.py (ensure_schema).
 // I nomi devono combaciare ESATTAMENTE con quelli usati dalle query: una

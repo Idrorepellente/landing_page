@@ -119,23 +119,33 @@
       "file": "/docs/agent/regime/GUIDE_REGIMI.md",
       "uso": "i regimi: regole, mercati e chi scrive cosa",
       "usoEn": "regimes: rules, markets and who writes what",
-      "righe": 190,
-      "sha256": "c2e687976d71146616ec9f3ee800ebc01768ec9bdda1948563903cf8d023842f",
-      "byte": 7073
+      "righe": 192,
+      "sha256": "39a7e18afe87dd071200c6f4a9c550415093201ca0bb5dff15ea2a7010a7d3b6",
+      "byte": 7202
     },
     {
       "chiave": "regime_rule",
       "percorso": "regime/logics/LOGIC_TEMPLATE.md",
       "file": "/docs/agent/regime/logics/LOGIC_TEMPLATE.md",
-      "uso": "scrivere una regola di regime",
-      "usoEn": "writing a regime rule",
-      "righe": 96,
-      "sha256": "4232b03af74b5edb19d4a62f7b39e9f9af57a2c1fd1ad36c60bdc381502ed38a",
-      "byte": 3606
+      "uso": "scrivere una market rule (Settings › Market rules › Rules)",
+      "usoEn": "writing a market rule (Settings › Market rules › Rules)",
+      "righe": 100,
+      "sha256": "3beea503a334dc677e433d3befe60ad7d7498c47812d56acab49828f42d4e860",
+      "byte": 3882
+    },
+    {
+      "chiave": "data_category",
+      "percorso": "DATA_SOURCE_TEMPLATE.md",
+      "file": "/docs/agent/DATA_SOURCE_TEMPLATE.md",
+      "uso": "creare una categoria di dati con la fonte che la scarica",
+      "usoEn": "creating a data category with the source that downloads it",
+      "righe": 402,
+      "sha256": "c16dbe1b540831575b5e596675f50f9178bbbb62780c65dc35c63c59db18cbab",
+      "byte": 18908
     }
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 89581
+    "byte": 97285
   }
 }
