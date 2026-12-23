@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { verificaLicenza, chiavePerDestinatario, b64, idNuovo, impronta } from '@/lib/marketplace';
 
 /** Token grezzo: serve a derivare il segreto con cui si riavvolge la chiave. */
@@ -28,14 +28,17 @@ const DURATA_PERMESSO_MIN = 240;   // 4 ore: una connessione che cade non deve
  * un'altra macchina.
  */
 export async function POST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
   const artifactId = String(body?.artifactId || '');
   if (!artifactId) return NextResponse.json({ error: 'artifactId mancante' }, { status: 400 });
-  const device = body?.device ? impronta(String(body.device)) : null;
+  // Senza la macchina il limite di installazioni della licenza non si potrebbe
+  // contare: l'app la manda sempre.
+  if (!body?.device) return NextResponse.json({ error: 'device mancante' }, { status: 400 });
+  const device = impronta(String(body.device));
 
   const esito = await verificaLicenza(auth.uid, artifactId, device);
   if (!esito.ok) {
@@ -104,8 +107,8 @@ export async function POST(req: NextRequest) {
 
 /** Stato della licenza, senza consegnare nulla. Serve all'interfaccia. */
 export async function GET(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   const artifactId = new URL(req.url).searchParams.get('artifactId') || '';
   if (!artifactId) return NextResponse.json({ error: 'artifactId mancante' }, { status: 400 });
 

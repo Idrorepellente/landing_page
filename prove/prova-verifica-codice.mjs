@@ -267,21 +267,18 @@ const ops = JSON.parse(fs.readFileSync(path.join(RADICE, 'src', 'lib', 'appQueri
 const inserimenti = Object.values(ops).filter((d) => /INSERT\s+INTO\s+"Artifact"/i.test(d.sql));
 verifica(inserimenti.length >= 1 && inserimenti.every((d) => d.pubblica),
          'le INSERT su "Artifact" dell\'app sono tutte pubblicazioni');
-// la variante con il tipo di «kind» dichiarato nella query arriva tagliata
-// nell'elenco (il nome del tipo si aggiunge a runtime): non si esegue, e il
-// sito la rifiuta invece di indovinare dove stia il codice
-const complete = inserimenti.filter((d) => /\)\s*$/.test(d.sql.trim()));
-verifica(complete.length >= 1, 'almeno una INSERT completa');
-for (const d of complete) {
+verifica(inserimenti.every((d) => /\)\s*$/.test(d.sql.trim())), 'e tutte intere');
+for (const d of inserimenti) {
   const n = (d.sql.match(/%s/g) || []).length;
   const params = Array.from({ length: n }, (_x, i) => `p${i}`);
   const v = vc.colonneArtefatto(d.sql, params);
   verifica(v && v.kind === 'p2' && v.name === 'p3' && v.code === 'p7' && v.files === 'p21',
            'dalla query dell\'app: tipo, nome, codice e file al loro posto', JSON.stringify(v));
 }
-for (const d of inserimenti.filter((x) => !complete.includes(x))) {
-  verifica(vc.colonneArtefatto(d.sql, []) === null, 'una INSERT tagliata: niente (la route la rifiuta)');
-}
+// tagliata a meta' non entra nell'elenco; se arrivasse, il sito non indovina
+// dove stia il codice
+verifica(vc.colonneArtefatto('INSERT INTO "Artifact"(id, "ownerId", kind) VALUES (%s, %s, ', []) === null,
+         'una INSERT tagliata: niente (la route la rifiuta)');
 verifica(vc.colonneArtefatto('INSERT INTO "Artifact"(id) VALUES (NOW(), %s)', ['x']) === null,
          'una query che non torna con le colonne: niente');
 

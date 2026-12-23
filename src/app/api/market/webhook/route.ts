@@ -127,14 +127,26 @@ export async function pagamentoRiuscito(pool: any, sess: any) {
   const acq = p.rows[0];
   if (!acq) return 'acquisto ' + purchaseId + ' non trovato nel database';
   if (acq.status === 'paid') return 'acquisto gia\' segnato come pagato';
+  // Un rimborso non si riapre: di una sessione rimborsata Stripe dice ancora
+  // «paid», e la riconciliazione ridava la licenza a chi aveva gia' riavuto i
+  // soldi.
+  if (acq.status === 'refunded' || acq.status === 'partial_refund') return 'acquisto rimborsato';
 
   const cli = await pool.connect();
   try {
     await cli.query('BEGIN');
 
-    await cli.query(
-      `UPDATE "Purchase" SET status='paid', "paidAt"=NOW(), "providerRef"=$2 WHERE id=$1`,
+    // Il webhook e la riconciliazione possono arrivare insieme: chi e' secondo
+    // aspetta qui, poi non trova piu' niente da segnare e il mastro resta con un
+    // incasso solo.
+    const segnato = await cli.query(
+      `UPDATE "Purchase" SET status='paid', "paidAt"=NOW(), "providerRef"=$2
+        WHERE id=$1 AND status::text NOT IN ('paid', 'refunded', 'partial_refund') RETURNING id`,
       [purchaseId, String(sess.payment_intent || sess.id)]);
+    if (!segnato.rows[0]) {
+      await cli.query('ROLLBACK');
+      return 'acquisto gia\' segnato come pagato';
+    }
 
     // La licenza si aggancia alla versione corrente e ci resta: acquisto una
     // tantum vuol dire "questa versione, per sempre". Gli aggiornamenti sono

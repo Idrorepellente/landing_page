@@ -19,7 +19,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { assicuraCatalogo, spiegaSchema } from '@/lib/allineaCatalogo';
 import { attendiCambio } from '@/lib/allineaAbbonamento';
@@ -28,8 +28,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   // Prima la SITUAZIONE di chi chiede, poi l'ambiente. L'ordine opposto era
   // sbagliato: a chi non ha mai pagato nulla arrivava «i pagamenti non sono

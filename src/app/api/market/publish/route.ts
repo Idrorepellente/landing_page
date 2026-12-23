@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { cifraPacchetto, masterKeyReady, idNuovo } from '@/lib/marketplace';
 import { puoPubblicare } from '@/lib/abbonamenti';
+import { oltreLoSpazio } from '@/lib/quote';
 import { verificaCodice, fileDaPubblicazione, rifiuto } from '@/lib/verificaCodice';
 
 export const runtime = 'nodejs';
@@ -22,8 +23,8 @@ export const dynamic = 'force-dynamic';
  * salvato a parte: e' cio' che la scheda prodotto puo' mostrare senza rischi.
  */
 export async function POST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
@@ -72,6 +73,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: 'prima collega il conto per gli incassi (marketplace/venditore)' }, { status: 409 });
   }
+
+  const tetto = await oltreLoSpazio(auth.uid, 'pubblicazioni',
+                                    Buffer.byteLength(JSON.stringify(files), 'utf8'));
+  if (tetto) return tetto;
 
   // ── IL CODICE ────────────────────────────────────────────────────────
   // La stessa analisi dell'app (src/lib/verificaCodice.ts), qui dove non si

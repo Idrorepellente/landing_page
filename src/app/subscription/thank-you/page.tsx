@@ -18,10 +18,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page({
+export default async function Page({
   searchParams,
-}: { searchParams?: { [k: string]: string | string[] | undefined } }) {
-  const prova = searchParams?.prova === '1';
+}: { searchParams: Promise<{ [k: string]: string | string[] | undefined }> }) {
+  const prova = (await searchParams).prova === '1';
   return (
     <main style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center',

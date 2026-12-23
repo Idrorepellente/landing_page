@@ -1,6 +1,29 @@
 # Sito — aggiornamento del 23 dicembre 2026
 
-## Ultime modifiche (v4.37, 23 dicembre)
+## Ultime modifiche (v4.39, 23 dicembre)
+- **Il sito passa a Next.js 16** (16.5.3, da 14.2.5) e a React 19. La 14 non riceve più correzioni: `npm audit` contava 15 librerie con vulnerabilità note, 2 critiche; ora nessuna.
+- **La posta** usa nodemailer 10 (da 6). Non la 11, uscita ieri: rifiuta gli indirizzi scritti in modo irregolare, e un `EMAIL_FROM` così fermerebbe tutte le email.
+- **Le pagine sono le stesse**: 535 risposte confrontate prima e dopo (pagine, redirect, icone, documenti, rotte senza account), stessi codici e stesso testo; undici schermate identiche. Il codice cambia solo dove Next 16 lo chiede: `searchParams` si attende (`/marketplace`, `/subscription/thank-you`) e le opzioni di Pyodide in `next.config.mjs` hanno il nome nuovo.
+- **`npm run lint`** usa ESLint con `eslint.config.mjs` (`next lint` non esiste più): `.eslintrc.json` si può cancellare.
+- **Prove** (in locale, con un Postgres di prova): tutte quelle di `prove/`, con gli stessi numeri della v4.38; le stesse anche sul server con i soli file che la build porta nelle funzioni, come su Vercel. `npm run build` riuscito.
+- **Node.js 22 anche su Vercel**: lo chiede `engines` in `package.json`, che vince sull'impostazione del progetto. È la versione con cui il sito è stato provato; la 20, Vercel l'ha tolta a ottobre.
+- **Da fare**: sul computer serve Node.js 22.13 o successivo. Estrai lo zip nella cartella del sito, `npm install`, `npm run build`, pubblica. Niente sul database. Lo zip è cumulativo: contiene anche v4.36–v4.38, con le cose da controllare scritte lì.
+- File: `package.json`, `package-lock.json`, `next.config.mjs`, `tsconfig.json`, `eslint.config.mjs` (nuovo), `src/app/marketplace/page.tsx`, `src/app/subscription/thank-you/page.tsx`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.38, 23 dicembre)
+- **Un'app modificata non ottiene più ciò che non ha pagato.** Il token è di chi usa l'app: ogni controllo fatto solo lì si saltava chiamando le rotte a mano. Ora li fa il sito:
+  - **il codice dei prodotti a pagamento** (`src/lib/accessoArtefatto.ts`) esce solo verso l'autore, chi ha la licenza attiva, chi l'ha preso quando era gratuito e chi amministra. Agli altri la scheda arriva con i soli nomi dei file;
+  - **gli acquisti** li registra il sito (`src/lib/acquistiGratuiti.ts`): dall'app si prendono i gratuiti, e «pagato» lo scrive solo l'avviso di Stripe. Un rimborso non si riapre più dalla riconciliazione, due avvisi dello stesso incasso ne registrano uno, il download si conta una volta per account, un prodotto che qualcuno ha preso non si cancella (si ritira);
+  - **i dati degli altri**: ogni query di `appQueries.json` porta la sua regola (`src/lib/elencoQuery.ts`, `src/lib/identitaQuery.ts`): l'identità dal token, la riga che dev'essere di chi chiede, la riserva al team. Senza una regola non si esegue;
+  - **i limiti d'uso di un account** (`src/lib/quote.ts`, su `src/lib/limiti.ts`): 600 chiamate al minuto e 40.000 al giorno, il peso e il numero delle scritture per tabella, 40 MB al giorno, 10 email all'ora. Oltre, 429 con quanto aspettare. Valgono su ogni rotta con il token, che ora passa da `accountDi` (`src/lib/rotteApp.ts`).
+- **Ci si iscrive solo con il codice per email** (`/api/app/verify`, come fa l'app): la strada diretta di `/api/app/account` creava account con indirizzi di altri. 30 codici all'ora per connessione.
+- **Il pacchetto cifrato** vuole sempre il computer (`device`), e quello di un gratuito nascosto o ritirato arriva solo a chi l'aveva già preso.
+- **Lo schema** (`/api/app/schema`) non tocca le tabelle quando è già a posto. Il messaggio dei troppi tentativi, che l'app mostra all'accesso, è in inglese come il resto.
+- **Prove** (in locale, con un Postgres di prova): la nuova `prove/prova-client-modificato.mjs` (71 controlli: i tentativi falliscono, gli usi legittimi passano; sulla v4.37 ne falliscono 40) e tutte le altre: abbonamenti 33, allineamento 26, assistenza 43, beta 63, candidature 48, catalogo 40, documenti 15, email 24, pannello 32, raccolta 40, rimborsi 77, vendite 8, verifica del codice 55. `npm run build` riuscito.
+- **Da fare**: niente a mano sul database. Il sito si pubblica **prima** dell'app; le copie già installate continuano a funzionare. Su Vercel vanno controllate due variabili: `APP_TOKEN_SECRET` presente e diversa da `DASHBOARD_API_SECRET`, `DASHBOARD_QUERY_DISABLED=1`. Lo zip è cumulativo: contiene anche v4.36 e v4.37. Estrai lo zip nella cartella del sito, `npm run build`, pubblica.
+- File nuovi: `src/lib/accessoArtefatto.ts`, `acquistiGratuiti.ts`, `elencoQuery.ts`, `eseguiQuery.ts`, `identitaQuery.ts`, `quote.ts`, `prove/prova-client-modificato.mjs`, `prove/sql/marketplace.sql`. Cambiati: `src/lib/limiti.ts`, `marketplace.ts`, `rotteApp.ts`, `appToken.ts`, `pannello.ts`, `supporto.ts`, `appQueries.json`; le rotte di `src/app/api/app/`, `src/app/api/market/` e `src/app/api/beta`; `prove/prova-pannello.mjs`, `prove/prova-verifica-codice.mjs`.
+
+## Modifiche precedenti (v4.37, 23 dicembre)
 - **Il Mac non è più fra i sistemi supportati**: tolto dalla home (pillola «Windows · Linux», la parola che cambia nel titolo ora è «computer → PC»), dalle due FAQ sui sistemi, da quella sui broker e dalla scheda GitHub (`src/content/capital.html`).
 - **User guide** (`public/docs/lyra-user-guide.pdf`): tolti la cartella, le scorciatoie e le note per macOS.
 - Lo zip è cumulativo: contiene anche la v4.36.

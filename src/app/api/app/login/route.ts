@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/pg';
 import { createToken, isConfigured, verifyToken } from '@/lib/appToken';
 import { consentito, azzera, messaggioLimite } from '@/lib/limiti';
+import { oltreLeEmail } from '@/lib/quote';
 import { verifica as verificaTotp } from '@/lib/totp';
 import { creaCodice, verificaCodice } from '@/lib/authcodes';
 import { inviaEmail, postaConfigurata } from '@/lib/mailer';
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
   }
 
   const email = String(body?.email || '').trim().toLowerCase();
+  // un indirizzo piu' lungo non esiste, e finirebbe nel contatore qui sotto
+  if (email.length > 254) return NextResponse.json({ error: 'invalid credentials' }, { status: 401 });
 
   // Limite sui tentativi: senza, la password si prova all'infinito.
   // La chiave e' l'INDIRIZZO, non l'IP: gli indirizzi IP si cambiano con
@@ -155,6 +158,10 @@ export async function POST(req: NextRequest) {
                  + 'e\' configured on the site: contact support',
           }, { status: 503 });
         }
+        // il contatore degli accessi riparte a ogni password giusta: le email
+        // hanno il loro
+        const tetto = await oltreLeEmail(String(user.id));
+        if (tetto) return tetto;
         const codice = await creaCodice(String(user.id), 'login_2fa', 10);
         await inviaEmail(String(user.email), 'Lyra sign-in code',
           `Your sign-in code is ${codice}. It expires in 10 minutes.\n`

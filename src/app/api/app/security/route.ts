@@ -15,7 +15,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
+import { oltreLeEmail } from '@/lib/quote';
 import { ruolo } from '@/lib/amministratori';
 import { inviaEmail, postaConfigurata } from '@/lib/mailer';
 import { creaCodice, verificaCodice } from '@/lib/authcodes';
@@ -56,8 +57,8 @@ async function passwordCorretta(u: any, password: string): Promise<boolean> {
 /* ─────────────────────────── stato ─────────────────────────── */
 
 export async function GET(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   const u = await utente(auth.uid);
   if (!u) return NextResponse.json({ error: 'user not found' }, { status: 404 });
 
@@ -83,8 +84,8 @@ export async function GET(req: NextRequest) {
 /* ─────────────────────────── azioni ─────────────────────────── */
 
 export async function POST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   let b: any = {};
   try { b = await req.json(); } catch { /* corpo facoltativo */ }
@@ -153,6 +154,10 @@ export async function POST(req: NextRequest) {
           error: 'mail is not configured on the site: cannot confirm',
         }, { status: 503 });
       }
+      // L'indirizzo lo sceglie chi chiede: senza un tetto, un account gratuito
+      // manderebbe posta a chiunque a nome del sito.
+      const tetto = await oltreLeEmail(u.id);
+      if (tetto) return tetto;
       // Il codice va al NUOVO indirizzo, non al vecchio: serve a dimostrare
       // che quella casella esiste e che è tua. Un errore di battitura viene
       // scoperto qui, non dopo aver perso l'accesso.
@@ -194,6 +199,8 @@ export async function POST(req: NextRequest) {
             error: 'mail is not configured on the site',
           }, { status: 503 });
         }
+        const tetto = await oltreLeEmail(u.id);
+        if (tetto) return tetto;
         const codice = await creaCodice(u.id, 'login_2fa', 10);
         await inviaEmail(u.email, 'Lyra verification code',
           `Your code is ${codice}. It expires in 10 minutes.`);

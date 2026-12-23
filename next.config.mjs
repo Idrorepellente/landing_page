@@ -8,13 +8,15 @@ const nextConfig = {
    * suoi file (l'interprete .wasm, la libreria standard): fuori dal bundle,
    * e portato intero nelle funzioni che lo usano.
    */
-  experimental: {
-    serverComponentsExternalPackages: ['pyodide'],
-    outputFileTracingIncludes: {
-      '/api/market/publish': ['./node_modules/pyodide/**/*'],
-      '/api/app/db': ['./node_modules/pyodide/**/*'],
-    },
+  serverExternalPackages: ['pyodide'],
+  outputFileTracingIncludes: {
+    '/api/market/publish': ['./node_modules/pyodide/**/*'],
+    '/api/app/db': ['./node_modules/pyodide/**/*'],
   },
+
+  // «npm run dev» non scrive un AGENTS.md nel progetto.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 
   /**
    * I vecchi indirizzi italiani continuano a funzionare.

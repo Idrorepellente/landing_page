@@ -100,7 +100,6 @@ export function verifyToken(token: string | null | undefined): AppTokenPayload |
   }
 }
 
-/** Legge il token dall'header Authorization: Bearer … oppure x-app-token. */
 /**
  * Il token e' ancora valido per QUESTO utente?
  *
@@ -169,17 +168,11 @@ export async function tokenAccesso(pool: any, uid: string, email: string): Promi
 }
 
 /**
- * Il token della richiesta, se e' valido E non e' stato revocato (un cambio
- * di password, «Sign out everywhere»). Le rotte usano questa: con il solo
- * `tokenFromRequest` un token revocato continuava ad aprire rimborsi,
- * acquisti, incassi e sicurezza per trenta giorni, e revocarlo non chiudeva
- * fuori nessuno.
+ * Legge il token dall'header Authorization: Bearer … oppure x-app-token. Dice
+ * solo che la firma e la scadenza vanno bene: le rotte usano `accountDi`
+ * (lib/rotteApp.ts), che controlla anche la revoca (un cambio di password,
+ * «Sign out everywhere») e quante chiamate ha fatto l'account.
  */
-export async function tokenValido(req: Request, pool: any): Promise<AppTokenPayload | null> {
-  const p = tokenFromRequest(req);
-  return p && (await versioneValida(p, pool)) ? p : null;
-}
-
 export function tokenFromRequest(req: Request): AppTokenPayload | null {
   const auth = req.headers.get('authorization') || '';
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';

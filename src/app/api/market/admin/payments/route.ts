@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
+import { amministratoreAttivo } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,8 +41,8 @@ export async function GET(req: NextRequest) {
 }
 
 async function gestisciGET(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   if (!await amministratoreAttivo(auth.email, getPool())) {
     return NextResponse.json({ error: 'riservato agli amministratori' }, { status: 403 });
   }

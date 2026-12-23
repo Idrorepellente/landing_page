@@ -15,11 +15,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page({
+export default async function Page({
   searchParams,
-}: { searchParams?: { [k: string]: string | string[] | undefined } }) {
+}: { searchParams: Promise<{ [k: string]: string | string[] | undefined }> }) {
+  const parametri = await searchParams;
   // `cancelled` e' il parametro attuale; `annullato` resta per i link gia' emessi.
-  const annullato = searchParams?.cancelled === '1' || searchParams?.annullato === '1';
+  const annullato = parametri.cancelled === '1' || parametri.annullato === '1';
 
   return (
     <main style={{

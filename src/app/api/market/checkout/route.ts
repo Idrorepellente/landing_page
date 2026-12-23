@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { dividiPagamento, idNuovo, masterKeyReady } from '@/lib/marketplace';
 import { puoAcquistare } from '@/lib/abbonamenti';
@@ -49,8 +49,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function gestisci(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   let body: any;
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
@@ -102,12 +102,15 @@ async function gestisci(req: NextRequest) {
 
   if (!art.isForSale || Number(art.priceCents || 0) <= 0) {
     const licId = idNuovo();
-    await pool.query(
+    const nuova = await pool.query(
       `INSERT INTO "License" (id, "artifactId", "userId", status, "expiresAt", "releaseId")
        SELECT $1,$2,$3,'active'::license_status, NULL,
               (SELECT id FROM "ArtifactRelease" WHERE "artifactId"=$2 AND "isCurrent" ORDER BY "createdAt" DESC LIMIT 1)
-       ON CONFLICT ("artifactId","userId") DO NOTHING`, [licId, artifactId, auth.uid]);
-    await pool.query('UPDATE "Artifact" SET downloads = COALESCE(downloads,0) + 1 WHERE id = $1', [artifactId]);
+       ON CONFLICT ("artifactId","userId") DO NOTHING RETURNING id`, [licId, artifactId, auth.uid]);
+    // un download per account: riprenderlo non ne conta un altro
+    if (nuova.rows[0]) {
+      await pool.query('UPDATE "Artifact" SET downloads = COALESCE(downloads,0) + 1 WHERE id = $1', [artifactId]);
+    }
     return NextResponse.json({ ok: true, free: true, granted: true });
   }
 

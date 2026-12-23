@@ -11,7 +11,7 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { getPool } from '@/lib/pg';
 import { ruolo } from '@/lib/amministratori';
 
@@ -20,10 +20,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   const pool = getPool();
-  const auth = await tokenValido(req, pool);
-  if (!auth) {
-    return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-  }
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
   const r = await ruolo(auth.email, pool);
   return NextResponse.json({
     ok: true,

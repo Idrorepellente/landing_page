@@ -17,42 +17,37 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest, versioneValida } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
+import { oltreLoSpazio } from '@/lib/quote';
 import { raccoltaAttiva } from '@/lib/impostazioni';
 import { controlla, salva, LIMITI, type ArtefattoInArrivo } from '@/lib/raccolta';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function chi(req: NextRequest, pool: any): Promise<string | null> {
-  const auth = tokenFromRequest(req);
-  if (!auth || !(await versioneValida(auth, pool))) return null;
-  return auth.uid;
-}
-
 export async function GET(req: NextRequest) {
   const pool = getPool();
-  if (!(await chi(req, pool))) {
-    return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-  }
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
   return NextResponse.json({ ok: true, attiva: await raccoltaAttiva(pool) });
 }
 
 export async function POST(req: NextRequest) {
   const pool = getPool();
-  const uid = await chi(req, pool);
-  if (!uid) {
-    return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-  }
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
   if (!(await raccoltaAttiva(pool))) {
     return NextResponse.json({ ok: true, attiva: false, nuovi: 0, aggiornati: 0,
                                invariati: 0, scartati: 0 });
   }
 
   const grezzo = await req.text();
-  if (Buffer.byteLength(grezzo, 'utf8') > LIMITI.byteRichiesta) {
+  const byte = Buffer.byteLength(grezzo, 'utf8');
+  if (byte > LIMITI.byteRichiesta) {
     return NextResponse.json({ error: 'request too large' }, { status: 413 });
   }
+  const tetto = await oltreLoSpazio(auth.uid, 'raccolta', byte);
+  if (tetto) return tetto;
   let b: any;
   try { b = JSON.parse(grezzo); } catch {
     return NextResponse.json({ error: 'bad json' }, { status: 400 });
@@ -74,7 +69,7 @@ export async function POST(req: NextRequest) {
   }
   const origine = ['backtest', 'project'].includes(String(b?.origine)) ? String(b.origine) : '';
   try {
-    const esito = buoni.length ? await salva(pool, uid, buoni, origine)
+    const esito = buoni.length ? await salva(pool, auth.uid, buoni, origine)
                                : { nuovi: 0, aggiornati: 0, invariati: 0 };
     return NextResponse.json({ ok: true, attiva: true, ...esito, scartati });
   } catch (e: any) {

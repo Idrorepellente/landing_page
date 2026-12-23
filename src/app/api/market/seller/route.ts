@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { stripeCall, configurato, baseUrl, ErroreStripe, ambienteStripe, versioneApi } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
@@ -56,8 +56,8 @@ async function sincronizza(userId: string, acct: any) {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   if (!configurato()) {
     return NextResponse.json({ configured: false, status: 'none', payoutsEnabled: false,
       message: 'incasso non configurato sul sito' });
@@ -115,10 +115,8 @@ export async function GET(req: NextRequest) {
  * dicendo quanto manca.
  */
 async function scollegaConto(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) {
-    return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-  }
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   const pool = getPool();
 
   const conto = await pool.query(
@@ -189,8 +187,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function gestisciPOST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   if (!configurato()) {
     return NextResponse.json({ error: 'incasso non configurato sul sito' }, { status: 503 });
   }

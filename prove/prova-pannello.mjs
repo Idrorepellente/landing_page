@@ -16,8 +16,8 @@
  *   E. ogni token si revoca: anche quelli senza versione (Google e il
  *      recupero, prima) cadono con la prima revoca; il recupero della
  *      password revoca le altre copie e da' un token con la versione nuova;
- *      il cambio di password con il solo token e' chiuso; l'iscrizione da'
- *      un token con la versione.
+ *      il cambio di password con il solo token e' chiuso; l'iscrizione, con
+ *      il codice spedito all'indirizzo, da' un token con la versione.
  */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -250,15 +250,16 @@ try {
   verifica(r.st === 200, 'un token senza versione, su un account mai revocato: vale come prima', r.testo);
   r = await richiesta('GET', '/api/app/ruolo', { tok: tokenSenzaVersione('u-admin', ADMIN) });
   verifica(r.st === 401, 'dopo «Sign out everywhere» cade con gli altri', r.testo);
-  // il recupero della password, con un codice piazzato nella sua tabella
+  // i codici per email, piazzati nella loro tabella (la crea la prima richiesta)
   await richiesta('POST', '/api/app/verify',
                   { corpo: { action: 'confirm', purpose: 'reset', email: 'nessuno@prova.it', code: '0', password: 'x'.repeat(8) } });
-  await db.query(
+  const piazzaCodice = (email, scopo) => db.query(
     `INSERT INTO app_email_codes(email, purpose, code_hash, payload, expires_at, attempts, created_at)
-     VALUES ('uno@prova.it', 'reset', $1, '{}'::jsonb, now() + interval '20 minutes', 0, now())
+     VALUES ($1, $2, $3, '{}'::jsonb, now() + interval '20 minutes', 0, now())
      ON CONFLICT (email, purpose) DO UPDATE SET code_hash = EXCLUDED.code_hash,
        expires_at = EXCLUDED.expires_at, attempts = 0`,
-    [crypto.createHash('sha256').update('123456').digest('hex')]);
+    [email, scopo, crypto.createHash('sha256').update('123456').digest('hex')]);
+  await piazzaCodice('uno@prova.it', 'reset');
   const primaDelRecupero = token('u-uno', 'uno@prova.it');
   r = await richiesta('POST', '/api/app/verify',
                       { corpo: { action: 'confirm', purpose: 'reset', email: 'uno@prova.it', code: '123456',
@@ -274,8 +275,9 @@ try {
   const hashUno = (await db.query(`SELECT "passwordHash" FROM "User" WHERE id = 'u-uno'`)).rows[0]?.passwordHash;
   verifica(r.st === 410 && bcrypt.compareSync('nuova-password-1', hashUno),
            'cambiare la password con il solo token: no (410), la password resta', r.testo);
-  r = await richiesta('POST', '/api/app/account',
-                      { corpo: { action: 'register', email: 'nuovo-iscritto@prova.it', username: 'nuovoiscritto',
+  await piazzaCodice('nuovo-iscritto@prova.it', 'register');
+  r = await richiesta('POST', '/api/app/verify',
+                      { corpo: { action: 'confirm', purpose: 'register', email: 'nuovo-iscritto@prova.it', code: '123456',
                                  password: 'password-nuova-1' } });
   verifica(r.st === 200 && carico(r.d.token).ver === 1, "l'iscrizione: il token ha la versione", r.testo);
 } catch (e) {

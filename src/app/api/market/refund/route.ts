@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
+import { amministratoreAttivo } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { stripeCall, configurato, ErroreStripe } from '@/lib/stripe';
 import { inviaEsitoRimborso, inviaRimborso } from '@/lib/email/acquisti';
 import { importo as cifra } from '@/lib/email/formati';
@@ -68,8 +69,8 @@ type Corpo = {
 };
 
 export async function POST(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   if (!await amministratoreAttivo(auth.email, getPool())) {
     // Il rimborso muove denaro reale e toglie l'accesso a un artefatto: non
     // puo' dipendere da chi lo chiede, deve deciderlo chi amministra.

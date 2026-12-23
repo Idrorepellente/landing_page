@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import dns from 'node:dns/promises';
 import { getPool } from '@/lib/pg';
-import { consentito } from '@/lib/limiti';
+import { consentito, indirizzoDi } from '@/lib/limiti';
 import { betaAttiva } from '@/lib/beta';
 import { preparaBeta, registraRichiesta } from '@/lib/betaAccount';
 
@@ -35,11 +35,6 @@ export const dynamic = 'force-dynamic';
 async function conteggio(): Promise<number> {
   const res = await getPool().query('SELECT count(*)::int AS n FROM beta_signups');
   return res.rows?.[0]?.n ?? 0;
-}
-
-function ipDi(req: NextRequest): string {
-  return (req.headers.get('x-forwarded-for') || '').split(',')[0].trim()
-    || (req.headers.get('x-real-ip') || '').trim() || 'sconosciuto';
 }
 
 /**
@@ -105,7 +100,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, count: await conteggio(), esito: 'account' });
     }
 
-    const lim = await consentito('beta:ip:' + ipDi(req), 6, 3600);
+    const lim = await consentito('beta:ip:' + indirizzoDi(req), 6, 3600);
     if (!lim.ok) {
       return NextResponse.json({
         ok: false,

@@ -16,7 +16,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { checkSecret } from '@/lib/dashApi';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { ruolo } from '@/lib/amministratori';
 
 export type Pannello = { via: 'segreto' | 'token'; email: string | null };
@@ -26,8 +26,8 @@ export type Pannello = { via: 'segreto' | 'token'; email: string | null };
 export async function autorizzaPannello(req: NextRequest, pool: any,
                                         opz: { soloSuper?: boolean } = {}): Promise<Pannello | NextResponse> {
   if (checkSecret(req)) return { via: 'segreto', email: null };
-  const auth = await tokenValido(req, pool);
-  if (!auth) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
   const r = await ruolo(auth.email, pool);
   if (r.serve2fa) {
     return NextResponse.json({

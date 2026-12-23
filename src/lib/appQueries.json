@@ -19,6 +19,7 @@
       "userParam": null
     },
     "06e415a8643540bfc1b9a31fea8ec3f1": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.subtitle, a.version, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.rating, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
       "userParam": null
@@ -45,6 +46,7 @@
       "userParam": 3
     },
     "1019f612a7d1df0ab3530f2a3df8c2a4": {
+      "admin": true,
       "source": "web_db.py",
       "sql": "SELECT * FROM beta_signups LIMIT %s",
       "userParam": null
@@ -56,7 +58,7 @@
       "userParam": 1
     },
     "125e9bf30c2ad62c7974e90acfb5f14d": {
-      "legacy": true,
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.code, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.version, a.subtitle, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.details, a.files, a.rating, COALESCE(u.\"displayName\", u.username, u.email) AS owner, u.username AS owner_username FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.id = %s AND a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL LIMIT 1",
       "userParam": null
@@ -66,18 +68,17 @@
       "sql": "INSERT INTO app_agent_chats(id, \"userId\", title, context) VALUES (%s,%s,%s,%s)",
       "userParam": 1
     },
-    "14f6d45ae5ca128a1e61496df7f2637b": {
-      "pubblica": true,
-      "source": "web_db.py",
-      "sql": "INSERT INTO \"Artifact\"(id, \"ownerId\", kind, name, slug, description, summary, code, language, tags, \"isPublic\", \"priceCents\", currency, \"isForSale\", \"coverEmoji\", metrics, bundle, version, subtitle, \"pricePeriod\", details, files, likes, downloads, \"coverageOk\", \"coverageProof\", \"testedCategories\", \"createdAt\", \"publishedAt\", \"updatedAt\") VALUES (%s, %s, %s::\"",
-      "userParam": 1
-    },
     "179b538097e2836e091cd406b8122f77": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT t.typname FROM pg_type t JOIN pg_attribute a ON a.atttypid = t.oid JOIN pg_class c ON c.oid = a.attrelid WHERE c.relname = 'Artifact' AND a.attname = 'kind' LIMIT 1",
       "userParam": null
     },
     "17adb5479e536826f68959b6247b3633": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "DELETE FROM app_agent_messages WHERE \"chatId\"=%s",
       "userParam": null
@@ -89,6 +90,10 @@
       "userParam": null
     },
     "20dae02a6c79e67730f8ed3266906898": {
+      "regola": {
+        "nome": "mio-prodotto",
+        "param": 1
+      },
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET \"filesDigest\" = %s WHERE id = %s",
       "userParam": null
@@ -107,24 +112,31 @@
     "2c756af1d7093b4149afac7ce2c3b115": {
       "source": "web_db.py",
       "sql": "SELECT u.id, u.email, u.username, u.\"displayName\", u.bio, u.name, u.\"createdAt\", (SELECT COUNT(*) FROM \"Artifact\" WHERE \"ownerId\" = u.id) AS artifacts FROM \"User\" u WHERE u.id = %s LIMIT 1",
-      "userParam": null
+      "userParam": 0
     },
     "2e3684242b28f6cbde46b2b055aa0f6d": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.\"testedCategories\", a.\"coverageProof\" FROM \"Artifact\" a WHERE a.id = %s LIMIT 1",
       "userParam": null
     },
     "347a3ceed03854c5fc06aa3810986005": {
+      "regola": {
+        "nome": "mio-prodotto",
+        "param": 3
+      },
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET \"testedCategories\" = %s, \"coverageProof\" = %s, \"coverageOk\" = %s WHERE id = %s",
       "userParam": null
     },
     "35cd80ede8eb4093c7fcd4bc3ad3ef44": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT c.id, c.body, c.likes, c.\"createdAt\", c.\"userId\", COALESCE(u.username, u.\"displayName\", u.email) AS author, (a.\"ownerId\" = c.\"userId\") AS is_author FROM \"ArtifactComment\" c JOIN \"User\" u ON u.id = c.\"userId\" JOIN \"Artifact\" a ON a.id = c.\"artifactId\" WHERE c.\"artifactId\" = %s ORDER BY c.\"createdAt\" DESC LIMIT %s",
       "userParam": null
     },
     "36800150acb8363dce8944ac89be4cfb": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE COALESCE(\"isForSale\",FALSE) = FALSE) AS free, COUNT(DISTINCT \"ownerId\") AS authors FROM \"Artifact\" WHERE \"isPublic\" = TRUE AND \"publishedAt\" IS NOT NULL",
       "userParam": null
@@ -139,12 +151,11 @@
       "sql": "CREATE TABLE IF NOT EXISTS app_agent_chats (id text PRIMARY KEY, \"userId\" text NOT NULL, title text NOT NULL, context text, \"createdAt\" timestamptz NOT NULL DEFAULT now(), \"updatedAt\" timestamptz NOT NULL DEFAULT now())",
       "userParam": null
     },
-    "40f675baa0e094b61ae46590e395291b": {
-      "source": "web_db.py",
-      "sql": "SELECT a.kind::text AS kind, a.name, a.\"isPublic\" AS is_public, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE u.email = %s OR u.username = %s OR u.\"displayName\" = %s ORDER BY a.name ASC",
-      "userParam": null
-    },
     "41a225dcc1cdb076c98838dc930b833c": {
+      "regola": {
+        "nome": "mia-conversazione",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "SELECT m.id, m.body, m.\"createdAt\", m.\"senderId\", COALESCE(u.\"displayName\", u.username, u.email) AS sender FROM \"Message\" m JOIN \"User\" u ON u.id = m.\"senderId\" WHERE m.\"conversationId\" = %s ORDER BY m.\"createdAt\" ASC",
       "userParam": null
@@ -156,14 +167,13 @@
       "userParam": null
     },
     "48ceb27baf59878309ffbfab7e0b2ae9": {
+      "regola": {
+        "nome": "mia-conversazione",
+        "param": 2
+      },
       "source": "web_db.py",
       "sql": "INSERT INTO \"Message\"(id, body, \"conversationId\", \"senderId\", \"createdAt\") VALUES (%s, %s, %s, %s, now())",
-      "userParam": null
-    },
-    "4a11a0112bc1cf5d42058b4c352cdcd2": {
-      "source": "auth.py",
-      "sql": "SELECT 1 AS x FROM \"User\" WHERE email = %s OR username = %s LIMIT 1",
-      "userParam": null
+      "userParam": 3
     },
     "4bebe43191bd0d0ca6e43fa15166c88a": {
       "source": "web_db.py",
@@ -191,17 +201,6 @@
       "sql": "DELETE FROM \"Artifact\" a WHERE a.id = %s AND NOT EXISTS (SELECT 1 FROM \"License\" l WHERE l.\"artifactId\" = a.id) AND NOT EXISTS (SELECT 1 FROM \"Purchase\" p WHERE p.\"artifactId\" = a.id) RETURNING a.id",
       "userParam": null
     },
-    "5a1b5fbbaacb1c9f8cf08088bd9584b2": {
-      "legacy": true,
-      "source": "web_db.py",
-      "sql": "SELECT \"windowDays\" FROM \"RefundPolicy\" ORDER BY \"validFrom\" DESC LIMIT 1",
-      "userParam": null
-    },
-    "5cc163d7ff8bdb3db7ed57c9d5481a19": {
-      "source": "web_db.py",
-      "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.language, a.tags, a.likes, a.\"createdAt\", COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE",
-      "userParam": null
-    },
     "5ced151d62cdfb633b43bb203b32a399": {
       "admin": true,
       "source": "web_db.py",
@@ -209,6 +208,7 @@
       "userParam": null
     },
     "5d797f11d63d23eac704057b8913efd2": {
+      "admin": true,
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM beta_signups",
       "userParam": null
@@ -236,6 +236,10 @@
       "userParam": 1
     },
     "6d43c8d82b45022a045696443ee86626": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "UPDATE app_agent_chats SET \"updatedAt\"=now() WHERE id=%s",
       "userParam": null
@@ -252,47 +256,60 @@
       "userParam": 0
     },
     "7800079006a44a39158ca4a7bce6aa44": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT 'kind:' || e.enumlabel AS item FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = %s UNION ALL SELECT 'col:' || column_name FROM information_schema.columns WHERE table_name = 'Artifact' UNION ALL SELECT 'tbl:' || table_name FROM information_schema.tables WHERE table_name IN ('Purchase','ArtifactComment')",
       "userParam": null
     },
     "7a48347a32dbe295161cd2ff4b904eed": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "SELECT id, role, content, \"createdAt\" FROM app_agent_messages WHERE \"chatId\"=%s ORDER BY \"createdAt\" ASC LIMIT 400",
       "userParam": null
     },
     "7be22534288a3e434b0bcf96bc63cbd2": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM \"Artifact\"",
       "userParam": null
     },
     "7cd86a258ff26f706c300fd65c9f5f40": {
+      "regola": {
+        "nome": "conteggio-download",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "UPDATE \"Artifact\" SET downloads = COALESCE(downloads,0) + 1 WHERE id = %s",
       "userParam": null
     },
     "7f1048f9a10bb16a6f8b30b70fef488c": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 1
+      },
       "source": "web_db.py",
       "sql": "UPDATE app_agent_chats SET title=%s, \"updatedAt\"=now() WHERE id=%s",
       "userParam": null
     },
     "88443406b2f07947bda49c286ac4831a": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT DISTINCT a.\"ownerId\" AS uid FROM \"Artifact\" a JOIN \"SellerAccount\" s ON s.\"userId\" = a.\"ownerId\" WHERE a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL AND s.status::text = 'verified' AND s.\"payoutsEnabled\" = TRUE",
-      "userParam": null
-    },
-    "88452bd8bda82417d9bb636c3f89a3aa": {
-      "legacy": true,
-      "source": "web_db.py",
-      "sql": "SELECT (NOW() - %s::timestamptz) > (%s || ' days')::interval AS fuori",
       "userParam": null
     },
     "89439cc88747545fb451727cc2af55f5": {
       "source": "web_db.py",
       "sql": "UPDATE \"User\" SET \"displayName\" = %s, bio = %s WHERE id = %s",
-      "userParam": null
+      "userParam": 2
     },
     "8defceec72b1a147a05c4fd2c60e2b3f": {
+      "regola": {
+        "nome": "acquisto-gratuito",
+        "param": 1
+      },
       "source": "web_db.py",
       "sql": "INSERT INTO \"Purchase\"(id, \"artifactId\", \"buyerId\", \"sellerId\", \"amountCents\", currency, status, provider, \"providerRef\", \"paidAt\") VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,CASE WHEN %s THEN NOW() ELSE NULL END)",
       "userParam": 2
@@ -301,7 +318,7 @@
       "legacy": true,
       "source": "web_db.py",
       "sql": "SELECT u.id, u.email, u.username, u.\"displayName\", u.bio, u.name, u.\"createdAt\", (SELECT COUNT(*) FROM \"Artifact\" WHERE \"ownerId\" = u.id) AS artifacts, (SELECT COUNT(*) FROM \"Runner\" WHERE \"ownerId\" = u.id) AS runners FROM \"User\" u WHERE u.id = %s LIMIT 1",
-      "userParam": null
+      "userParam": 0
     },
     "9ee6d76d5e6b6da67ebb4999edad5c6c": {
       "admin": true,
@@ -320,16 +337,25 @@
       "userParam": 0
     },
     "a2d2a4d522959ef5c54ba9ef330ef1ff": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 1
+      },
       "source": "web_db.py",
       "sql": "INSERT INTO app_agent_messages(id, \"chatId\", role, content) VALUES (%s,%s,%s,%s)",
       "userParam": null
     },
     "a33a801d06307a46b2769f1e4adf0500": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.subtitle, a.version, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.rating, a.details->'datiAusiliari' AS dati_ausiliari, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
       "userParam": null
     },
     "a3ae98dd1383d2e652f4c813d523110c": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 1
+      },
       "source": "web_db.py",
       "sql": "UPDATE app_agent_chats SET context=%s WHERE id=%s",
       "userParam": null
@@ -340,6 +366,10 @@
       "userParam": 1
     },
     "b06eddd7744be1416dcf1cae9c1b7a2b": {
+      "regola": {
+        "nome": "mio-prodotto",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM \"Purchase\" WHERE \"artifactId\" = %s AND status IN ('paid','free')",
       "userParam": null
@@ -368,6 +398,7 @@
       "userParam": null
     },
     "b9964900a484fe52f413a7915e4d2c62": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT COUNT(*) AS n FROM \"Artifact\" WHERE \"isPublic\" = TRUE AND \"publishedAt\" IS NOT NULL",
       "userParam": null
@@ -378,6 +409,7 @@
       "userParam": 1
     },
     "bd7479fb413094683e698cd5919465b3": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.code, a.language, a.tags, a.likes, a.\"createdAt\", COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.id = %s AND a.\"isPublic\" = TRUE LIMIT 1",
       "userParam": null
@@ -440,6 +472,7 @@
       "userParam": 0
     },
     "d1ec54892d67d682432ec7ded684335b": {
+      "aperta": true,
       "source": "web_db.py",
       "sql": "SELECT a.id, a.kind::text AS kind, a.name, a.slug, a.description, a.summary, a.language, a.tags, a.likes, a.\"createdAt\", a.\"publishedAt\", COALESCE(a.\"priceCents\",0) AS price_cents, COALESCE(a.currency,'EUR') AS currency, COALESCE(a.\"isForSale\", FALSE) AS for_sale, COALESCE(a.downloads,0) AS downloads, a.\"coverEmoji\" AS cover, a.metrics, a.bundle, a.\"ownerId\", a.subtitle, a.version, COALESCE(a.\"pricePeriod\",'once') AS price_period, a.rating, a.details->'datiAusiliari' AS dati_ausiliari, a.details->'equity' AS equity, COALESCE(u.\"displayName\", u.username, u.email) AS owner FROM \"Artifact\" a JOIN \"User\" u ON u.id = a.\"ownerId\" WHERE a.\"isPublic\" = TRUE AND a.\"publishedAt\" IS NOT NULL ORDER BY COALESCE(a.\"publishedAt\", a.\"createdAt\") DESC LIMIT %s",
       "userParam": null
@@ -450,6 +483,7 @@
       "userParam": 1
     },
     "ddb01b4f16980cc60b4ccf7f416a5aa8": {
+      "emailParam": 1,
       "source": "auth.py",
       "sql": "INSERT INTO \"LoginEvent\"(\"userId\", email, ip, \"userAgent\") VALUES (%s, %s, %s, %s)",
       "userParam": 0
@@ -466,6 +500,10 @@
       "userParam": 1
     },
     "e6d9aa2f9510d8c9048f9c3b22340b9f": {
+      "regola": {
+        "nome": "mia-chat",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "DELETE FROM app_agent_chats WHERE id=%s",
       "userParam": null
@@ -476,6 +514,7 @@
       "userParam": 2
     },
     "e9d366307c5e676ba808e0ddb4ccc4a8": {
+      "admin": true,
       "source": "web_db.py",
       "sql": "SELECT id, name, kind::text AS kind, \"isPublic\", \"publishedAt\" FROM \"Artifact\" ORDER BY \"createdAt\" DESC LIMIT 5",
       "userParam": null
@@ -486,13 +525,11 @@
       "sql": "SELECT p.id, p.\"paidAt\", p.\"amountCents\", p.currency, a.\"declaredMetrics\", a.name, a.kind::text AS kind FROM \"Purchase\" p JOIN \"Artifact\" a ON a.id = p.\"artifactId\" WHERE p.\"artifactId\" = %s AND p.\"buyerId\" = %s AND (p.status IN ('paid','free') OR EXISTS ( SELECT 1 FROM \"License\" l WHERE l.\"artifactId\" = p.\"artifactId\" AND l.\"userId\" = p.\"buyerId\" AND l.status::text = 'active')) ORDER BY (p.status IN ('paid','free')) DESC, p.\"paidAt\" DESC NULLS LAST LIMIT 1",
       "userParam": 1
     },
-    "f25e68212bf8e82394121917336f9461": {
-      "legacy": true,
-      "source": "web_db.py",
-      "sql": "SELECT 1 AS x FROM information_schema.columns WHERE table_name = 'Artifact' AND column_name = 'declaredMetrics'",
-      "userParam": null
-    },
     "f3cf70f89da3befa525c89087223b929": {
+      "regola": {
+        "nome": "mai-preso",
+        "param": 0
+      },
       "source": "web_db.py",
       "sql": "DELETE FROM \"Artifact\" WHERE id = %s AND \"ownerId\" = %s",
       "userParam": 1

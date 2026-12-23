@@ -16,13 +16,13 @@
  * Le tabelle e il travaso delle richieste di prima: lib/supportoTabelle.ts.
  */
 import { randomUUID } from 'crypto';
-import { Rifiuto, chiChiede, rispondi, type Chi } from '@/lib/rotteApp';
+import { Rifiuto, rispondi, type Chi } from '@/lib/rotteApp';
 import { assicuraTabelle, travasa, TIPI } from '@/lib/supportoTabelle';
 
 // chi chiede, i rifiuti e la risposta delle rotte stanno in lib/rotteApp.ts,
 // in comune con le richieste di rimborso: qui restano anche per chi li
 // importava da questo modulo
-export { TIPI, Rifiuto, chiChiede, rispondi };
+export { TIPI, Rifiuto, rispondi };
 export type { Chi };
 
 const TESTO_MAX = 8000;

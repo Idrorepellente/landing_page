@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,14 +59,44 @@ async function enumName(pool: any): Promise<string | null> {
   return r.rows[0]?.name || null;
 }
 
+/**
+ * C'e' gia' tutto? Allora non si tocca niente: le ALTER TABLE, anche quando non
+ * cambiano nulla, bloccano per un istante la tabella a tutti gli altri, e
+ * questa rotta la puo' chiamare qualunque account.
+ */
+async function giaAllineato(pool: any): Promise<boolean> {
+  try {
+    const r = await pool.query(
+      `SELECT (SELECT array_agg(column_name::text) FROM information_schema.columns
+                WHERE table_name = 'Artifact') AS colonne,
+              (SELECT array_agg(e.enumlabel::text) FROM pg_enum e
+                 JOIN pg_attribute a ON a.atttypid = e.enumtypid
+                 JOIN pg_class c ON c.oid = a.attrelid
+                WHERE c.relname = 'Artifact' AND a.attname = 'kind') AS tipi,
+              to_regclass('"Purchase"') IS NOT NULL
+                AND to_regclass('"ArtifactComment"') IS NOT NULL
+                AND to_regclass('"Purchase_buyer_idx"') IS NOT NULL
+                AND to_regclass('"ArtifactComment_artifact_idx"') IS NOT NULL AS tabelle`);
+    const { colonne, tipi, tabelle } = r.rows[0];
+    const ha = new Set<string>(colonne || []);
+    // senza un tipo enumerato la colonna e' testo: accetta gia' ogni valore
+    return tabelle && COLUMNS.every(([n]) => ha.has(n.replace(/"/g, '')))
+      && (!tipi || NEW_KINDS.every((k) => tipi.includes(k)));
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   // Serve un token valido: non e' un endpoint pubblico, ma non richiede
   // privilegi particolari — chi usa l'app deve poter pubblicare.
-  if (!(await tokenValido(req, getPool()))) {
-    return NextResponse.json({ error: 'token assente o scaduto' }, { status: 401 });
+  const pool = getPool();
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
+  if (await giaAllineato(pool)) {
+    return NextResponse.json({ ok: true, applied: 0, done: [], failed: [] });
   }
 
-  const pool = getPool();
   const done: string[] = [];
   const failed: string[] = [];
 

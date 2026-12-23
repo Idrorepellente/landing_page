@@ -14,7 +14,8 @@
  */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
+import { amministratoreAttivo } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { getPool } from '@/lib/pg';
 import { marketplaceBloccato } from '@/lib/impostazioni';
 import {
@@ -27,10 +28,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) {
-    return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
-  }
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
   const pool = getPool();
 
   // Prima di rispondere, se è il suo turno, lo stato si rilegge da Stripe:

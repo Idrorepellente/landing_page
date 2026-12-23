@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { getPool } from '@/lib/pg';
+import { A_PAGAMENTO, conCodice } from '@/lib/accessoArtefatto';
 
 /**
  * Marketplace — funzioni condivise.
@@ -176,8 +177,8 @@ export async function verificaLicenza(
   const pool = getPool();
 
   const a = await pool.query(
-    `SELECT id, delivery::text AS delivery, COALESCE("isForSale",FALSE) AS "isForSale"
-       FROM "Artifact" WHERE id = $1`, [artifactId]);
+    `SELECT a.id, a.delivery::text AS delivery, ${A_PAGAMENTO} AS "aPagamento"
+       FROM "Artifact" a WHERE a.id = $1`, [artifactId]);
   if (!a.rows[0]) return { ok: false, codice: 'not_found', motivo: 'artefatto inesistente' };
 
   const rel = await pool.query(
@@ -186,8 +187,12 @@ export async function verificaLicenza(
       ORDER BY "createdAt" DESC LIMIT 1`, [artifactId]);
   const releaseId = rel.rows[0]?.id || '';
 
-  // Gratuito: nessuna licenza da verificare.
-  if (!a.rows[0].isForSale) {
+  // Gratuito: nessuna licenza da verificare. Ma se l'autore l'ha ritirato, o la
+  // moderazione l'ha nascosto, lo riceve solo chi l'aveva gia' preso.
+  if (!a.rows[0].aPagamento) {
+    if (!(await conCodice(pool, userId, [artifactId])).has(artifactId)) {
+      return { ok: false, codice: 'not_found', motivo: 'artefatto inesistente' };
+    }
     return { ok: true, licenseId: '', delivery: a.rows[0].delivery, releaseId };
   }
 

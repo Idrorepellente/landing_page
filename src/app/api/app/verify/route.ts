@@ -8,6 +8,7 @@ import { createToken, isConfigured, revocaTutti, tokenAccesso } from '@/lib/appT
 import { betaAttiva, ammessoInBeta, BETA_NON_AMMESSO, BETA_ISCRIZIONI_CHIUSE } from '@/lib/beta';
 import { nuovoId } from '@/lib/utenti';
 import { passwordCambiata } from '@/lib/betaAccount';
+import { consentito, indirizzoDi, messaggioLimite } from '@/lib/limiti';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,7 @@ export const dynamic = 'force-dynamic';
 const CODE_TTL_MIN = 20;
 const MAX_ATTEMPTS = 5;
 const RESEND_WAIT_S = 60;
+const CODICI_ALL_ORA = 30;       // per connessione: una rete condivisa ne chiede piu' d'uno
 
 const REGISTER_SMTP_HOST = 'authsmtp.securemail.pro';
 const REGISTER_SMTP_PORT = 465;
@@ -125,7 +127,7 @@ export async function POST(req: NextRequest) {
   const action = String(body?.action || '');
   const purpose = String(body?.purpose || '');
   const email = String(body?.email || '').trim().toLowerCase();
-  if (!['register', 'reset'].includes(purpose) || !email) {
+  if (!['register', 'reset'].includes(purpose) || !email || email.length > 254) {
     return NextResponse.json({ error: 'invalid parameters' }, { status: 400 });
   }
 
@@ -135,7 +137,13 @@ export async function POST(req: NextRequest) {
 
     // ------------------------------------------------------------- richiesta
     if (action === 'request') {
-      const username = String(body?.username || '').trim();
+      // L'attesa fra due codici vale per indirizzo email: chi ne prova tanti
+      // diversi si ferma qui.
+      const lim = await consentito('codici:ip:' + indirizzoDi(req), CODICI_ALL_ORA, 3600);
+      if (!lim.ok) {
+        return NextResponse.json({ error: messaggioLimite(lim) }, { status: 429 });
+      }
+      const username = String(body?.username || '').trim().slice(0, 80);
 
       const exists = await pool.query(
         'SELECT id FROM "User" WHERE lower(email) = $1 LIMIT 1', [email]);
@@ -203,7 +211,7 @@ export async function POST(req: NextRequest) {
            SET code_hash = EXCLUDED.code_hash, payload = EXCLUDED.payload,
                expires_at = EXCLUDED.expires_at, attempts = 0, created_at = now()`,
         [email, purpose, sha(code),
-         JSON.stringify({ username, displayName: String(body?.displayName || ''),
+         JSON.stringify({ username, displayName: String(body?.displayName || '').slice(0, 80),
                           inviata: spedire }),
          String(CODE_TTL_MIN)]);
 

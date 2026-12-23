@@ -20,7 +20,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenFromRequest, versioneValida } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
+import { oltreLoSpazio } from '@/lib/quote';
 import { LIMITI } from '@/lib/raccolta';
 import { consenso, controllaCandidatura, dellUtente, passa, salva, soglie,
          type Origine } from '@/lib/candidature';
@@ -28,18 +29,12 @@ import { consenso, controllaCandidatura, dellUtente, passa, salva, soglie,
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function chi(req: NextRequest, pool: any): Promise<string | null> {
-  const auth = tokenFromRequest(req);
-  if (!auth || !(await versioneValida(auth, pool))) return null;
-  return auth.uid;
-}
-
 export async function GET(req: NextRequest) {
   const pool = getPool();
-  const uid = await chi(req, pool);
-  if (!uid) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
   try {
-    const [attivo, mie] = await Promise.all([consenso(pool, uid), dellUtente(pool, uid)]);
+    const [attivo, mie] = await Promise.all([consenso(pool, auth.uid), dellUtente(pool, auth.uid)]);
     return NextResponse.json({ ok: true, consenso: attivo, candidature: mie });
   } catch (e: any) {
     return NextResponse.json({ error: String(e?.message || e) }, { status: 500 });
@@ -48,11 +43,12 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const pool = getPool();
-  const uid = await chi(req, pool);
-  if (!uid) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, pool);
+  if (auth instanceof NextResponse) return auth;
 
   const grezzo = await req.text();
-  if (Buffer.byteLength(grezzo, 'utf8') > LIMITI.byteRichiesta) {
+  const byte = Buffer.byteLength(grezzo, 'utf8');
+  if (byte > LIMITI.byteRichiesta) {
     return NextResponse.json({ error: 'request too large' }, { status: 413 });
   }
   let b: any;
@@ -68,13 +64,15 @@ export async function POST(req: NextRequest) {
   if (!c.artefatto) return NextResponse.json({ error: c.motivo }, { status: 400 });
 
   try {
-    if (origine === 'auto' && !(await consenso(pool, uid))) {
+    if (origine === 'auto' && !(await consenso(pool, auth.uid))) {
       return NextResponse.json({ ok: true, candidata: false, consenso: false });
     }
     if (!passa(c.artefatto.metrics, await soglie(pool))) {
       return NextResponse.json({ ok: true, candidata: false, requisiti: false });
     }
-    const esito = await salva(pool, uid, c.artefatto, origine);
+    const tetto = await oltreLoSpazio(auth.uid, 'candidature', byte);
+    if (tetto) return tetto;
+    const esito = await salva(pool, auth.uid, c.artefatto, origine);
     return NextResponse.json({ ok: true, candidata: true, esito });
   } catch (e: any) {
     return NextResponse.json({ error: String(e?.message || e) }, { status: 500 });

@@ -23,7 +23,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getPool } from '@/lib/pg';
-import { tokenValido, amministratoreAttivo } from '@/lib/appToken';
+import { amministratoreAttivo } from '@/lib/appToken';
+import { accountDi } from '@/lib/rotteApp';
 import { stripeCall, configurato, baseUrl, ErroreStripe } from '@/lib/stripe';
 import { marketplaceBloccato } from '@/lib/impostazioni';
 import {
@@ -51,8 +52,8 @@ export async function POST(req: NextRequest) {
 }
 
 async function gestisci(req: NextRequest) {
-  const auth = await tokenValido(req, getPool());
-  if (!auth) return NextResponse.json({ error: 'token missing or expired' }, { status: 401 });
+  const auth = await accountDi(req, getPool());
+  if (auth instanceof NextResponse) return auth;
 
   let body: any;
   try { body = await req.json(); } catch {
