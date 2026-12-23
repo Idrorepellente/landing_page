@@ -1,6 +1,11 @@
 # Sito — aggiornamento del 23 dicembre 2026
 
-## Ultime modifiche (v4.36, 23 dicembre)
+## Ultime modifiche (v4.37, 23 dicembre)
+- **Il Mac non è più fra i sistemi supportati**: tolto dalla home (pillola «Windows · Linux», la parola che cambia nel titolo ora è «computer → PC»), dalle due FAQ sui sistemi, da quella sui broker e dalla scheda GitHub (`src/content/capital.html`).
+- **User guide** (`public/docs/lyra-user-guide.pdf`): tolti la cartella, le scorciatoie e le note per macOS.
+- Lo zip è cumulativo: contiene anche la v4.36.
+
+## Modifiche precedenti (v4.36, 23 dicembre)
 - **Il logo è il ritratto di Talete**, come nell'app: intestazione, menu, piè di pagina, card dei piani, icona della scheda del browser (`src/app/icon.svg`, `icon.png`, `icon1.png`, `apple-icon.png`, `favicon.ico`) e le copie in `public/` (`logo.svg`, usata dalle pagine interne, `logo-lyra.png`, `lyra-logo-bianco-su-blu.png`). Il disegno è lo sprite `#lyra-mark` in `capital.html`, con i suoi colori.
 - **Le schermate dell'app rifatte** con lo stile nuovo: tutte quelle della home e di Piattaforma, più View e Asset universe (`public/landing/img/*.webp`). L'interfaccia è in inglese in tutte e due le lingue del sito, come l'app.
 - **Testi corretti dove l'app è cambiata**: ordini solo su MetaTrader 5, su conti netting e hedging, e Interactive Brokers «in arrivo» (home, Piattaforma, FAQ, Roadmap); barre da un secondo al giornaliero; dati anche da dxFeed; l'agente che scrive ogni tipo di artefatto, comprese le categorie di dati con la loro fonte; le candidature che si propongono già dall'app; l'evoluzione genetica fra i modi di scrivere una strategia.

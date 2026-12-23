@@ -1671,7 +1671,7 @@ html[data-tema="chiaro"] .menu{background:oklch(100% 0 0/.985)}
 /* v3.8 · "Dal backtest al capitale": testo più largo, su tre righe */
 .cn .nx-sub{max-width:44em;text-wrap:balance}
 
-/* v3.8 · titolo della vetrina come l'hero di Hopaway: due righe, parole che salgono dalla maschera, parola finale che cambia (computer → Mac → PC) */
+/* v3.8 · titolo della vetrina come l'hero di Hopaway: due righe, parole che salgono dalla maschera, parola finale che cambia (computer → PC) */
 .vt-h1{line-height:1.12}
 .vt-w{display:inline-block;overflow:clip;vertical-align:top;padding:.1em .06em .22em;margin:-.1em -.06em -.22em}
 .vt-w>span{display:inline-block;transform:translateY(112%);transition:transform 1.4s var(--e-out) calc(.08s + var(--i,0) * .07s)}
