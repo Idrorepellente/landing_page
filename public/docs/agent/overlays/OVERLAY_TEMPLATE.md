@@ -36,7 +36,7 @@ Allowed imports: the same as all artifact code, which runs in Lyra's sandbox
 scikit-learn estimators), the computational standard library (`math`,
 `statistics`, `typing`, `logging`, ...) and Lyra's SDK (`core.node_data`,
 `reporting.metrics`, ...). Forbidden: files (`open`, `pathlib`, `pd.read_*`),
-`os`, `sys`, network (a local model is asked through `core.llm_locale.ask`),
+`os`, `sys`, network (a local model is asked through `core.local_llm.ask`),
 `eval`/`exec`.
 
 ## Conforming example
@@ -210,7 +210,7 @@ declares the category it reads (`"required_external_data": ["news_volume"]`)
 and its cadence, and reads it through the SDK
 (`core.node_data.daily_total("news_volume", "articles")`: for every day, the
 sum over all the files and how many files have that day), in backtest and
-live. The category has its own source (`data/fonti/news_volume.py`: the
+live. The category has its own source (`data/sources/news_volume.py`: the
 articles GDELT counts, the same number in the archive and live), which the
 system keeps up to date — no port needed.
 

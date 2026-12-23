@@ -74,7 +74,7 @@ runs on daily bars (D1) of single stocks (`equity_stock`).
 
 | field       | default            | meaning |
 |-------------|--------------------|---------|
-| `timeframe` | `"D1"`             | the bars the strategy decides on: `D1`, `H4`, `H1`, `M30`, `M15`, `M5`. Periods count bars of this timeframe: `sma(period=20)` on H1 is 20 hours. |
+| `timeframe` | `"D1"`             | the bars the strategy decides on: `D1`, `H4`, `H1`, `M30`, `M15`, `M5`, `M1`, and below one minute `S30`, `S15`, `S5`, `S1`. Periods count bars of this timeframe: `sma(period=20)` on H1 is 20 hours, on S5 it is 100 seconds. Below one minute only the symbols with second bars in the data (recorded in real time) trade, and the decision and the order must fit inside the bar; `data_mms` needs 5 minutes or more. |
 | `markets`   | `["equity_stock"]` | the markets it trades: ids of the tradable categories (`equity_stock`, `equity_etf`, `fx_spot`, `crypto`, ... and those the user created on the Data page). The catalogue in your prompt lists them. |
 
 ```json

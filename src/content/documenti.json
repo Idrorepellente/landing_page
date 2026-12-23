@@ -2,8 +2,8 @@
   "guidaUtente": {
     "file": "/docs/lyra-user-guide.pdf",
     "titolo": "User guide",
-    "pagine": 140,
-    "byte": 24568631
+    "pagine": 149,
+    "byte": 13471783
   },
   "guide": [
     {
@@ -11,12 +11,12 @@
       "titolo": "Writing strategies",
       "etichetta": "Strategie",
       "descrizione": "Il contratto, il descrittore, l'allocatore, le uscite e il live; e le strategie disegnate come grafo di nodi.",
-      "pagine": 93,
+      "pagine": 95,
       "fonti": [
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 684974
+      "byte": 1172496
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
@@ -27,7 +27,7 @@
       "fonti": [
         "overlays/OVERLAY_TEMPLATE.md"
       ],
-      "byte": 109305
+      "byte": 581875
     },
     {
       "file": "/docs/lyra-guide-weight-modes.pdf",
@@ -38,18 +38,18 @@
       "fonti": [
         "weights/WEIGHT_MODE_TEMPLATE.md"
       ],
-      "byte": 112831
+      "byte": 586027
     },
     {
       "file": "/docs/lyra-guide-metrics.pdf",
       "titolo": "Writing metrics",
       "etichetta": "Metriche",
       "descrizione": "Un numero o un grafico sull'equity di uno stream o di un ensemble: le serie, i dati del sistema, gli esempi.",
-      "pagine": 15,
+      "pagine": 14,
       "fonti": [
         "metrics/METRIC_TEMPLATE.md"
       ],
-      "byte": 159588
+      "byte": 633752
     }
   ],
   "agente": [
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3238,
-      "sha256": "dccf2f8e092f0877fc26ea56ec0a5f5439fc853563aa5aceea3582f40c0f6080",
-      "byte": 152717
+      "righe": 3251,
+      "sha256": "32d7c7c3a14969338b105bc453f612f72cfd25d7150b52b698e6ab7ed6b8bdf8",
+      "byte": 153394
     },
     {
       "chiave": "strategy_blueprint",
@@ -70,8 +70,8 @@
       "uso": "disegnare una strategia come grafo di nodi (blueprint)",
       "usoEn": "drawing a strategy as a node graph (blueprint)",
       "righe": 370,
-      "sha256": "f5cd26b32a0f90405b46e36a7b1502e1befd70bf902ab4713d398489dbbefa5e",
-      "byte": 16165
+      "sha256": "b4e21fe6a1072157b9e408748ef1eb63ee52981daf80a68b7a7c55f9db952dad",
+      "byte": 16429
     },
     {
       "chiave": "weights",
@@ -90,8 +90,8 @@
       "uso": "scrivere un overlay di esposizione",
       "usoEn": "writing an exposure overlay",
       "righe": 235,
-      "sha256": "bc743391f748459512a82f4f794714eb2124eafac1fdf261fa2e4c3790735b57",
-      "byte": 10451
+      "sha256": "f8bcf7c20f38fb5aea6040eb6793408b16859e7f381caa6de943fa2c158ff4fb",
+      "byte": 10452
     },
     {
       "chiave": "metric",
@@ -139,13 +139,13 @@
       "file": "/docs/agent/DATA_SOURCE_TEMPLATE.md",
       "uso": "creare una categoria di dati con la fonte che la scarica",
       "usoEn": "creating a data category with the source that downloads it",
-      "righe": 402,
-      "sha256": "c16dbe1b540831575b5e596675f50f9178bbbb62780c65dc35c63c59db18cbab",
-      "byte": 18908
+      "righe": 439,
+      "sha256": "76cc68d6911d0aab90f187e29a8986189a9704dcd60e5c8866deb6116d504834",
+      "byte": 20642
     }
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 97285
+    "byte": 98299
   }
 }

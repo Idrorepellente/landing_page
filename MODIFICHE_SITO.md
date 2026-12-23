@@ -1,6 +1,24 @@
-# Sito — aggiornamento del 28 novembre 2026
+# Sito — aggiornamento del 23 dicembre 2026
 
-## Ultime modifiche (v4.34, 28 novembre)
+## Ultime modifiche (v4.36, 23 dicembre)
+- **Il logo è il ritratto di Talete**, come nell'app: intestazione, menu, piè di pagina, card dei piani, icona della scheda del browser (`src/app/icon.svg`, `icon.png`, `icon1.png`, `apple-icon.png`, `favicon.ico`) e le copie in `public/` (`logo.svg`, usata dalle pagine interne, `logo-lyra.png`, `lyra-logo-bianco-su-blu.png`). Il disegno è lo sprite `#lyra-mark` in `capital.html`, con i suoi colori.
+- **Le schermate dell'app rifatte** con lo stile nuovo: tutte quelle della home e di Piattaforma, più View e Asset universe (`public/landing/img/*.webp`). L'interfaccia è in inglese in tutte e due le lingue del sito, come l'app.
+- **Testi corretti dove l'app è cambiata**: ordini solo su MetaTrader 5, su conti netting e hedging, e Interactive Brokers «in arrivo» (home, Piattaforma, FAQ, Roadmap); barre da un secondo al giornaliero; dati anche da dxFeed; l'agente che scrive ogni tipo di artefatto, comprese le categorie di dati con la loro fonte; le candidature che si propongono già dall'app; l'evoluzione genetica fra i modi di scrivere una strategia.
+- **Nuove sezioni**: in Piattaforma «Il mercato sul grafico» (candele da un secondo, order flow, tempo reale con Finnhub e dxFeed, il Download), in Dati «Asset universe».
+- **Tolte due frasi non vere**: «nessuna strategia che passa dai nostri server» (con la raccolta accesa da Admin non lo è) e «12 strategie pronte» (nell'app la libreria nasce nascosta): ora «14 + 7 pesature e overlay, più una libreria di strategie da cui partire».
+- **Il controllo del codice** è quello dell'app di oggi (regole versione 5: i nomi inglesi dell'SDK, le fonti delle categorie, le market rules): `src/lib/analisiCodice.generated.ts`. **Il sito va pubblicato insieme all'app**: con quello di prima un artefatto scritto con i nomi nuovi verrebbe rifiutato.
+- **Pagina Documentazione** aggiornata: User guide (149 pagine, tutte le figure nuove), Writing strategies (95), overlays (9), weight modes (9), metrics (14), i Markdown dell'agente e lo zip.
+- **Prove** (in locale): tutte e tredici quelle di `prove/`, con un Postgres di prova: documenti 15, catalogo 22, verifica del codice 56 (la copia dell'analisi è quella dell'app), assistenza 43, rimborsi 77, raccolta 40, candidature 48, beta 63, email 24, abbonamenti 33, allineamento 26, pannello 32, vendite 8. `npm run build` riuscito; le pagine guardate in Chrome nei due temi, al computer e al telefono.
+- **Da fare**: niente a mano sul database: i due tipi nuovi del marketplace li aggiunge lo schema alla prima chiamata dell'app (`/api/app/schema`). Lo zip è cumulativo. Estrai lo zip nella cartella del sito, `npm run build`, pubblica.
+- **Da decidere**: la privacy policy non descrive la raccolta delle strategie né le candidature. Finché un legale non la rivede, l'interruttore «Collected from the app» resta spento.
+- File: `src/content/capital.html`, `src/content/capital.css`, `src/content/documenti.json`, `src/lib/analisiCodice.generated.ts`, `src/app/icon*`, `src/app/apple-icon.png`, `src/app/favicon.ico`, `public/landing/img/…`, `public/logo.svg`, `public/logo-lyra.png`, `public/lyra-logo-bianco-su-blu.png`, `public/docs/…`, `prove/prova-verifica-codice.mjs`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.35, dal 4 al 10 dicembre)
+- **Parole chiave e marchio sobri** (4 dicembre): le parole in evidenza nel carattere del testo, nel verde dell'accento; «LYRA CAPITAL» in Inter maiuscolo spaziato. Caveat e Kaushan Script non si caricano più.
+- **Categorie di dati e market rules nel marketplace** (10 dicembre): due tipi in più nello schema, l'analisi del codice con il profilo delle fonti, le tre guide in più fra i Markdown dell'agente.
+- **Documentazione** (9 e 10 dicembre): User guide e guide degli artefatti nel nuovo stile.
+
+## Modifiche precedenti (v4.34, 28 novembre)
 - **User guide aggiornata** con l'aggiornamento 60 dell'app (`public/docs/lyra-user-guide.pdf`, 123 pagine): nella View «Markets in real time», i mercati mentre scambiano (azioni americane, cambi e cripto da Finnhub, con la chiave dell'utente) dalle candele di un secondo in su, con la scelta fra dati scaricati e tempo reale nella barra in alto, l'elenco degli strumenti di Finnhub, il replay e il resto della View, e due figure; in Settings › Data la card della chiave di Finnhub, con una figura. `documenti.json` porta pagine e dimensione nuove.
 - **Nessun testo del sito da cambiare**: il «real-time con licenza di borsa» del Quant (dal 2032) è un'altra cosa, dati per uso business; quello dell'app è la chiave personale e gratuita di Finnhub, per guardare i grafici, e la strategia non lo usa.
 - **Prove** (in locale): `node prove/prova-documenti.mjs` 15/15.

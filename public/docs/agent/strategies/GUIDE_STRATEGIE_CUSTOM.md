@@ -167,8 +167,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
-from core import guardia  # noqa: E402
-guardia.installa()
+from core import guard  # noqa: E402
+guard.install()
 
 from execution.run_walkforward import run_walkforward  # noqa: E402
 
@@ -191,7 +191,7 @@ in another editor, received as a .zip — does not need to be copied by hand:
 `strategy.py`, takes it with all its files, shows what it found and what is
 wrong before writing anything, and the strategy is in «Run backtest» right
 after, without restarting. A strategy with the same name is replaced only if
-you tick it, and the previous version is kept in `.studio_import/sostituiti/`.
+you tick it, and the previous version is kept in `.studio_import/replaced/`.
 The folder name is the strategy's name: lowercase letters, digits and
 underscores, starting with a letter. The same works for overlays and weight
 modes; a metric is imported from its `.py` file. A folder with an
@@ -202,12 +202,6 @@ Check:
 ```
 GET http://127.0.0.1:5000/api/plugins
 ```
-
-> **NB**: the generic runner attaches the DESCRIPTOR to the instance by itself,
-> so the exit policy declared in it is the one the engine applies. Only a
-> legacy walk-forward script must do it by hand (see the
-> [Exit Policy](#exit-policy-tpsl) section → "Attaching the descriptor in the
-> walk-forward script").
 
 ---
 
@@ -308,9 +302,16 @@ class StrategyCategory(str, Enum):
 ```python
 class StrategyTimeframe(str, Enum):
     D1          # daily
-    H4, H1, M30, M15, M5    # intraday
-    INTRADAY    # generico intraday multi-TF
+    H4, H1, M30, M15, M5, M1    # intraday
+    S30, S15, S5, S1            # below one minute
+    INTRADAY    # generic multi-TF intraday
 ```
+
+Below one minute the strategy needs second bars in the data (recorded in
+real time and saved with Download in the View): an asset without them is not
+traded. The backtest assumes the decision and the order fit inside the bar;
+if computing the decision and reaching the broker take longer, the results
+cannot be obtained live.
 
 ---
 
@@ -748,7 +749,7 @@ def fetch(base_path, *, symbols=None, start=None, end=None, log=print) -> dict:
     """Downloads what is missing and writes it into FOLDER."""
     finish = end or _dt.date.today().isoformat()
     ...
-    return {"ok": True, "written": 12}
+    return {"ok": True, "written": 12}      # or {"ok": False, "error": "what went wrong"}
 ```
 
 **One mandatory function**: `fetch`. All the arguments after `base_path` are
@@ -795,23 +796,32 @@ seen.
 
 What a port should do:
 
-- **write with `data.estendi.estendi(path, new_rows, key)`**: it adds only
-  the rows the file lacks, keeps the file's format (a CSV its header,
+- **write with `append_rows(path, new_rows, key)` from `data.storage`**: it
+  adds only the rows the file lacks, keeps the file's format (a CSV its header,
   separator and date style) and, live, writes into `data/live` by itself.
   `key="index"` for a series with the dates as index, a list of columns for
-  events (`["date", "headline"]`);
-- **restart from `data.estendi.ultima_data(path)`**: live it is the most
-  recent date between `data/` and `data/live`;
-- **look for files with `data.vivo.esiste(path)` and
-  `data.vivo.elenca(folder, "*.parquet")`**: `Path.exists()` sees only
-  `data/`, so live a file downloaded the day before would look missing and be
-  downloaded again from the start.
+  events (`["date", "headline"]`). It returns `{"added", "total", "created",
+  "file"}`;
+- **restart from `last_date(path)`**: live it is the most recent date between
+  `data/` and `data/live`;
+- **look for files with `exists(path)` and `list_files(folder, "*.parquet")`**:
+  `Path.exists()` sees only `data/`, so live a file downloaded the day before
+  would look missing and be downloaded again from the start.
+
+```python
+from data.storage import append_rows, exists, last_date, list_files, write_path
+```
+
+For bars from Yahoo Finance (an index, a rate, a future the strategy reads and
+does not trade) there is `data.yahoo.closed_bars(ticker, timeframe, start=...)`:
+the exact ticker, only closed bars, only the history Yahoo keeps at that
+timeframe, written nowhere. `append_rows` then adds them to the port's file.
 
 A port that writes on its own with pandas — `df.to_parquet(path)`,
 `df.to_csv(path, mode="a")`, a temporary file then `os.replace` — is
 intercepted live: the new rows go into `data/live` with the format of the
 file, never into `data/`. A write with `open()` (a JSON, a text file) cannot
-be intercepted: ask where to write with `data.vivo.destinazione(path)` — the
+be intercepted: ask where to write with `data.storage.write_path(path)` — the
 path itself outside the live, its copy in `data/live` inside.
 
 #### Critical points
@@ -1061,7 +1071,7 @@ pool.precompute([
 ])
 ```
 
-Supported timeframes: `M5`, `M15`, `M30`, `H1`, `H4`, `D1`, `W1`. The minimum granularity is M5 because it is the finest data currently in cache (Polygon equity, Dukascopy FX). To support M1 in future, just add the corresponding row to `TIMEFRAME_MAP` in `core/indicator_pool.py`, ONLY after M1 data is actually available.
+Supported timeframes: `S1`, `S5`, `S15`, `S30`, `M1`, `M5`, `M15`, `M30`, `H1`, `H4`, `D1`, `W1`. Below one minute they exist only where the data has second bars (recorded in real time and saved with Download in the View).
 
 Constraint: the target timeframe must be **>=** the base one. A D1 strategy cannot request M5 indicators (M5 bars cannot be derived from D1 bars).
 
@@ -1081,7 +1091,7 @@ def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfo
 ```
 
 Whether the bar labelled `t_decision` is closed depends on how the file
-labels its bars: `strategies/_mtf_esempio/` shows the check for the D1/H4 case.
+labels its bars: `strategies/_mtf_example/` shows the check for the D1/H4 case.
 
 #### Anti-leak guarantee (important)
 
@@ -3079,7 +3089,7 @@ Lyra checks it three times:
    passes;
 2. **when it is loaded**: a file changed by hand is checked again with the same
    rules; one that does not pass does not load, and the error says the line;
-3. **while it runs**: a guard (`core/guardia.py`) blocks files, network,
+3. **while it runs**: a guard (`core/guard.py`) blocks files, network,
    processes and introspection requested anyway — even through a Python or Lyra
    function — with a `PermissionError` that names the artifact: «Lyra blocked
    the strategy 'x': it tried to …».
@@ -3102,19 +3112,22 @@ Lyra checks it three times:
   `strategies.descriptor`, `data.universe`, `features.feature_engine`,
   `features.panel_features`, `reporting.metrics`; and, by name,
   `core.chart` (`chart`), `core.custom_indicators` (`indicator`,
-  `indicator_series`, `exports_of`, `serie_da_codice`, `valori_pit`,
+  `indicator_series`, `exports_of`, `series_from_code`, `pit_values`,
   `IndicatorError`, `native_indicator`, `NativeIndicator`),
   `core.indicator_pool` (`IndicatorPool`, `INDICATOR_REGISTRY`),
   `core.node_data` (`data_series`, `custom_series`, `custom_rows`,
-  `daily_counts`, `data_available`, `FIELDS`), `core.llm_locale` (`ask`,
+  `daily_counts`, `data_available`, `FIELDS`), `core.local_llm` (`ask`,
   `models`: the local models, see below), `data.loader` (`load_universe`,
   `load_fx_pair`, `decompose_fx_pair`, `load_policy_rates`,
   `load_policy_rates_universe`, `compute_pair_carry`, `load_equity_intraday`,
   `load_equity_intraday_universe`, `resample_to_tf`; never `cache_dir=`),
-  `data.heatmap_serie` (`heatmap`), `data.footprint_serie` (`footprint`),
+  `data.heatmap_series` (`heatmap`), `data.footprint_series` (`footprint`),
   `core.blueprint` (`BlueprintStrategy`, what the block compiler uses),
   `regime.logics._base` (`_hysteresis`, `_realized_vol`,
   `_expanding_median`), `volume_profile` (`get_zones_at`);
+  (artifacts written before 22 December 2026 may use the earlier Italian names
+  — `core.llm_locale`, `data.heatmap_serie`, `data.footprint_serie`,
+  `serie_da_codice`, `valori_pit` — which keep working: write the ones above);
 - the files of **its own** folder with a relative import
   (`from .rules import sign`): never its own folder by name
   (`strategies.mine.rules`), because it can be installed under another name,
@@ -3181,11 +3194,11 @@ under `data/`. A data port is not published on the marketplace.
 
 **Local models (Ollama).** Artifact code may ask a model running on the
 user's computer — read a headline, classify a text, give a view — through
-`core.llm_locale`, the one door to the network it has:
+`core.local_llm`, the one door to the network it has:
 
 ```python
 import json
-from core.llm_locale import ask, models
+from core.local_llm import ask, models
 
 view = ask(f"Headline: {title}\nIs it good news for the euro?",
            model="llama3.1:8b",

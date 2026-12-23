@@ -98,10 +98,10 @@ const REGOLE = 'import math\n\ndef soglia():\n    return 1.0 + math.log(1.01)\n'
 let e = await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA }, { name: 'regole.py', code: REGOLE }],
                                 'STRATEGY', 'mia');
 verifica(e.ok, 'una strategia con numpy, pandas, l\'SDK e un file della sua cartella', JSON.stringify(e.problemi));
-// i modelli locali (core.llm_locale) e le righe di una categoria con i loro
+// i modelli locali (core.local_llm) e le righe di una categoria con i loro
 // orari (core.node_data.custom_rows): nell'SDK, sul sito come nell'app
 const LLM = `import json
-from core.llm_locale import ask, models
+from core.local_llm import ask, models
 from core.node_data import custom_rows
 
 
@@ -118,8 +118,8 @@ def dxy():
 e = await vc.verificaCodice([{ name: 'strategy.py', code: LLM }], 'STRATEGY', 'mia_llm');
 verifica(e.ok, 'una strategia che interroga un modello locale e legge righe orarie: ammessa',
          JSON.stringify(e.problemi));
-for (const [codice, cosa] of [['from core.llm_locale import indirizzo\n', 'l\'indirizzo di Ollama'],
-                              ['import core.llm_locale as L\nL.urllib\n', 'la rete del servizio']]) {
+for (const [codice, cosa] of [['from core.local_llm import indirizzo\n', 'l\'indirizzo di Ollama'],
+                              ['import core.local_llm as L\nL.urllib\n', 'la rete del servizio']]) {
   e = await vc.verificaCodice([{ name: 'strategy.py', code: codice }], 'STRATEGY', 'mia_llm');
   verifica(!e.ok, `ma non cio' che sta intorno: ${cosa}`, JSON.stringify(e.problemi));
 }
@@ -203,7 +203,7 @@ verifica(r.code === 'codice_non_ammesso' && r.error.includes('Fix these lines') 
 
 console.log('\nE. Le fonti delle categorie di dati');
 const FONTE = `import pandas as pd
-from data.fonti.rete import get, key
+from data.source_api import get, key
 
 DESCRIPTION = "Meteo"
 HOSTS = ["api.meteo.example"]
@@ -219,14 +219,14 @@ def fetch(name, since, until, *, base_path, log):
 `;
 e = await vc.verificaCodice([{ name: '_source.py', code: FONTE }, { name: 'category.json', code: '{}' }],
                             'DATA_CATEGORY', 'meteo');
-verifica(e.ok, 'una categoria di dati con la sua fonte (data.fonti.rete, HOSTS, REQUIRES)',
+verifica(e.ok, 'una categoria di dati con la sua fonte (data.source_api, HOSTS, REQUIRES)',
          JSON.stringify(e.problemi));
 e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
                              { name: 'data/meteo/_source.py', code: FONTE },
                              { name: 'data/meteo/category.json', code: '{}' }], 'STRATEGY', 'mia');
 verifica(e.ok, 'una strategia con la categoria che legge, fonte compresa', JSON.stringify(e.problemi));
 const FONTI_NO = {
-  'requests': FONTE.replace('from data.fonti.rete import get, key', 'import requests'),
+  'requests': FONTE.replace('from data.source_api import get, key', 'import requests'),
   'senza HOSTS': FONTE.replace('HOSTS = ["api.meteo.example"]\n', ''),
   'HOSTS con un IP': FONTE.replace('"api.meteo.example"]', '"10.0.0.1"]'),
   'chiave dell\'app': FONTE.replace('"METEO_API_KEY"]', '"DASHBOARD_API_SECRET"]'),
@@ -237,8 +237,21 @@ for (const [nome, codice] of Object.entries(FONTI_NO)) {
   e = await vc.verificaCodice([{ name: '_source.py', code: codice }], 'DATA_CATEGORY', 'meteo');
   verifica(!e.ok && e.problemi.length, `fonte rifiutata: ${nome}`, JSON.stringify(e.problemi));
 }
-e = await vc.verificaCodice([{ name: 'strategy.py', code: 'from data.fonti.rete import get\n' }], 'STRATEGY', 'mia');
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'from data.source_api import get\n' }], 'STRATEGY', 'mia');
 verifica(!e.ok, 'una strategia non usa la rete delle fonti', JSON.stringify(e.problemi));
+// fino al 22 dicembre 2026 questi moduli avevano nomi italiani: chi li ha gia'
+// scritti (o venduti) pubblica e aggiorna come prima
+const DI_PRIMA = {
+  'core.llm_locale': [LLM.replace('core.local_llm', 'core.llm_locale'), 'strategy.py', 'STRATEGY'],
+  'data.heatmap_serie, data.footprint_serie, serie_da_codice': [
+    'from data.heatmap_serie import heatmap\nfrom data.footprint_serie import footprint\n'
+    + 'from core.custom_indicators import serie_da_codice, valori_pit\n', 'strategy.py', 'STRATEGY'],
+  'data.fonti.rete': [FONTE.replace('data.source_api', 'data.fonti.rete'), '_source.py', 'DATA_CATEGORY'],
+};
+for (const [nome, [codice, file, tipo]] of Object.entries(DI_PRIMA)) {
+  e = await vc.verificaCodice([{ name: file, code: codice }], tipo, 'mia');
+  verifica(e.ok, `i nomi di prima valgono ancora: ${nome}`, JSON.stringify(e.problemi));
+}
 e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
                              { name: 'data/meteo/MILANO.parquet', code: 'x' }], 'STRATEGY', 'mia');
 verifica(!e.ok, 'i file di dati di una categoria non entrano', JSON.stringify(e.problemi));

@@ -11,7 +11,7 @@ maintenance={"data_refresh_every_days": 1},
 
 A **source** (also called the *port* of the category) is the code that fills
 the folder and keeps it up to date. The system categories have one already
-(`data/fonti/`):
+(`data/sources/`):
 
 | category | source | key |
 |---|---|---|
@@ -49,7 +49,7 @@ again. A source is your code on your computer: unlike the code of the
 artifacts, it may use the network and read files.
 
 A source written the **publishable** way (below: the network only through
-`data.fonti.rete`, towards the servers it declares) can also go on the
+`data.source_api`, towards the servers it declares) can also go on the
 marketplace, alone or with the strategy or project that reads its category.
 The agent writes its sources that way.
 
@@ -82,14 +82,14 @@ a provider that does not answer is reported, and the source stays.
 
 A source that goes on the marketplace runs on the computer of whoever buys it,
 with the rules of the artifacts' code (profile *source*): it reaches the
-network **only through `data.fonti.rete`**, and only the servers it declares;
+network **only through `data.source_api`**, and only the servers it declares;
 it never reads or writes files: it **returns rows** and Lyra writes them. The
 same rules hold for the sources the agent writes, so they can be published as
 they are.
 
 ```python
 import pandas as pd
-from data.fonti.rete import get, key
+from data.source_api import get, key
 
 HOSTS = ["api.example.com"]        # the servers it connects to, and no other
 REQUIRES = ["EXAMPLE_API_KEY"]     # the keys it uses
@@ -120,7 +120,7 @@ REQUIRES = ["EXAMPLE_API_KEY"]     # the keys it uses
   for the credentials of a service or a broker (payments, mail, cloud, AI,
   code hosting, orders).
 - Imports: the standard library for computing (`datetime`, `math`, `json`,
-  `re`, `time`, ...), `numpy`, `pandas` and `data.fonti.rete`. No `os`,
+  `re`, `time`, ...), `numpy`, `pandas` and `data.source_api`. No `os`,
   `requests`, `urllib`, `io`, `open`, `pd.read_csv` (use `response.table()`),
   no other part of Lyra.
 - `download()` and `after_update()` write files themselves: a publishable
@@ -165,9 +165,40 @@ of a file; the rows already appended stay.
   everything stops.
 
 The rows are appended with the same rules as the update (below), also
-backwards for a series with `AFTER_ONLY`. A source that does not download file
-by file implements `download(...)` and `download_info(...)` itself: MMS does,
-and its download is **Generate for every asset**.
+backwards for a series with `AFTER_ONLY`.
+
+### A source that downloads by itself
+
+A source that does not download file by file implements `download(...)` and
+`download_info(...)` itself: MMS does, and its download is **Generate for
+every asset**.
+
+`download` works through its items and says where it is; `should_stop()` is
+true when the user pressed **Stop**:
+
+```python
+from data.sources.tools import SourceStopped
+
+def download(base_path, *, log, progress, should_stop):
+    rows, errors = 0, []
+    for name in progress.items(names_to_download(base_path), "download"):
+        if should_stop():
+            raise SourceStopped("stopped by the user")
+        ...                                  # progress.part(0.5): halfway through this one
+    return {"outcome": "partial" if errors else "ok", "rows": rows, "errors": errors}
+```
+
+`progress` also has `plan(["download", "compute"])` (the phases, in order),
+`phase(name, total, note)` and `step(done, total, note)`. The result:
+`outcome` (`"ok"`, `"partial"`, `"error"`, `"cancelled"`) and, when known,
+`rows`, `files_checked`, `files_updated`, `files_created`, `errors` (a list of
+texts).
+
+`download_info` returns the texts of the button and of the job: `label`,
+`help`, `question` (asked before starting; empty: it starts at once), `count`
+(how many items are left: with 0 the button is off and says `nothing_to_do`),
+`starting`, `started`, `running`, `status`, `done`, `finished`, `estimate`,
+`since` and `job` (the name of the job). Only `label` is needed.
 
 ## Live: the new rows go to `data/live`
 
@@ -215,13 +246,12 @@ def fetch(name, since, until, *, base_path, log, params=None) -> "pandas.DataFra
 - `since`: the last date the file already has, `None` if the file is new; in
   Download history with `HISTORY`, the first day of a year.
 - `until`: today, `"YYYY-MM-DD"` (or the last day of an empty period, when the
-  merge of the live data asks for it; or the end of a year in Download
-  history).
+  live data are merged; or the end of a year in Download history).
 - `log(text)`: writes a line in the runner log.
 - `params`: the values of `PARAMETERS` (a dict), only if the function asks
   for it.
 
-The source reads its keys with `key("MY_API_KEY")` (`data.fonti.rete`; a
+The source reads its keys with `key("MY_API_KEY")` (`data.source_api`; a
 source on your computer only may use `os.environ["MY_API_KEY"]`); keys are
 never written in the file.
 
@@ -244,36 +274,43 @@ def files(base_path, symbols, context) -> list:
 
 def due(name, since, info, now) -> bool:
     """Whether to ask the provider now (e.g. quarterly data only when a new
-    quarter is expected). info["controllato"] is the last check."""
+    quarter is expected). info: "checked" (the last check, ISO time),
+    "last_date" (of the file), "history_from" (how far back it goes)."""
 
 def after_update(base_path, result, log):
-    """Recompute what depends on the new rows."""
+    """Recompute what depends on the new rows. result: "outcome" ("ok",
+    "partial", "error"), "rows" (how many arrived), "files_updated", ..."""
 
 def history(params) -> str:
     """Like HISTORY, when it depends on a parameter (the news start from the
     year chosen in the Settings of their card)."""
 
-def annuncia(names) -> str:
+def announce(names, *, since=None) -> str:
     """A line for the job log before it starts: where the data comes from,
-    how long it will take at least."""
+    how long it will take at least (since: the start of a Download history)."""
 
-def download(base_path, *, log, avanzamento, ferma) -> dict:
-    """Download history done by the source itself; needs download_info."""
+def download(base_path, *, log, progress, should_stop) -> dict:
+    """Download history done by the source itself; needs download_info
+    (section "A source that downloads by itself")."""
 
 def download_info(base_path) -> dict:
-    """How the Data page presents that download (label, help, question)."""
+    """How the Data page presents that download."""
 ```
 
-`after_update` writes what it recomputes with `data.estendi.estendi(path,
-rows, key)` (only the rows the file lacks; live they go to `data/live` by
-themselves) or, for a file rewritten whole, to `data.vivo.destinazione(path)`
-(the path itself outside the live, its copy in `data/live` inside).
+`after_update` writes what it recomputes with `append_rows(path, rows, key)`
+of `data.storage` (only the rows the file lacks; live they go to `data/live` by
+themselves) or, for a file rewritten whole, to `write_path(path)` of the same
+module (live: its copy in `data/live`).
+
+`SourceStopped(message)` of `data.sources.tools` ends the whole job (the
+provider does not answer); `KeyRefused(message)`: the provider refuses the key.
+Any other exception stops only its own file.
 
 Without `files()`: in a per-asset (1:1) category the symbols of the
 strategies that read it (all the files of the folder from **Update now**); in
 a shared (1:N) category the files already in the folder.
 
-A file name is a plain name (`MILANO`, `BRK.B`): no folders, not starting
+A file name is a plain name (`CHICAGO`, `BRK.B`): no folders, not starting
 with `.` or `_`. Lyra skips the others and says so in the job log.
 
 ## Parameters
@@ -326,7 +363,7 @@ The publishable way (the way the agent writes it):
 
 ```python
 import pandas as pd
-from data.fonti.rete import get, key
+from data.source_api import get, key
 
 DESCRIPTION = "Acme Data · daily sentiment"
 HOSTS = ["api.acme.example"]
@@ -388,7 +425,7 @@ def fetch(name, since, until, *, base_path, log):
 
 ## Rules of thumb
 
-- Publishable by default: `data.fonti.rete` for the network, `HOSTS` and
+- Publishable by default: `data.source_api` for the network, `HOSTS` and
   `REQUIRES` written out. The agent's sources must be this way.
 - Return only data that was **public** on its date. A value that becomes
   known later must carry the date it became known (the publication date),
