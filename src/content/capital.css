@@ -117,7 +117,6 @@ h1,h2,h3,h4,p,ol,ul{margin:0}
 .barra.piena .giro{width:min(900px,100% - 24px);height:54px;padding:0 7px 0 22px;border-radius:27px;background:oklch(12% 0 0/.94);box-shadow:inset 0 1px 0 oklch(100% 0 0/.2),inset 0 0 0 1px oklch(100% 0 0/.1),0 20px 50px -20px oklch(0% 0 0/.8)}
 .barra.piena.sul-giorno .giro{background:oklch(100% 0 0/.95);box-shadow:inset 0 1px 0 oklch(100% 0 0/.9),0 0 0 1px oklch(0% 0 0/.08),0 18px 50px -20px oklch(0% 0 0/.25)}
 .marchio{display:inline-flex;align-items:center;gap:9px;padding-block:10px;white-space:nowrap;line-height:1;color:var(--ink)}
-.marchio svg{height:calc(20 * var(--px));width:auto;fill:currentColor;overflow:visible}
 .marchio .m1,.marchio .m2{font-family:var(--font);text-transform:uppercase;letter-spacing:.16em}
 .barra nav{margin-left:auto;display:flex;align-items:center;gap:4px}
 .barra nav a[data-voce]{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:calc(14 * var(--px));color:var(--ink-2);border-radius:999px;transition:color .2s}
@@ -663,8 +662,7 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 .app-ttl{font-weight:600;font-size:.95em;color:var(--a-tx2)}
 .app-tag{margin-left:auto;font-size:.8em;padding:.25em .7em;border-radius:999px;border:1px dashed oklch(100% 0 0/.3);color:var(--a-tx2)}
 .app-side{display:flex;flex-direction:column;gap:.3em;padding:1em .8em;border-right:1px solid var(--a-ln);background:#0b0d12}
-.app-logo{display:block;width:1.8em;height:1.8em;color:#fff;margin:0 0 1em .4em}
-.app-logo svg{width:100%;height:100%}
+.app-logo{display:block;width:1.8em;height:1.8em;margin:0 0 1em .4em}
 .app-nav{display:flex;align-items:center;gap:.7em;padding:.6em .7em;border-radius:.7em;color:var(--a-tx2);transition:background .4s var(--e-ui),color .4s var(--e-ui)}
 .app-nav svg{width:1.2em;height:1.2em;flex:none}
 .app-nav b{font-weight:500}
@@ -930,7 +928,6 @@ html.lifting .loader p{transform:translateY(-100vh);transition:opacity .4s var(-
 
 /* ===================== v3.5 · barra più snella ===================== */
 .marchio{gap:8px}
-.marchio svg{height:calc(17 * var(--px))}
 .barra:not(.piena) .giro{height:62px}
 .barra:not(.piena) nav a[data-voce]{font-size:calc(14 * var(--px));padding:0 11px}
 .barra nav a[data-voce]{font-size:calc(13.5 * var(--px));padding:0 10px;min-height:40px}
@@ -1296,7 +1293,6 @@ html[data-tema="chiaro"] .menu{background:oklch(100% 0 0/.985)}
 .cs-t{font-size:max(14.5px,calc(16 * var(--px)));font-weight:500;letter-spacing:-.02em}
 .cs-noi p{font-size:max(14px,calc(14.5 * var(--px)));line-height:1.5;color:oklch(100% 0 0/.7);max-width:24em}
 .cs-av{align-self:flex-end;margin-top:auto;display:grid;place-items:center;width:calc(48 * var(--px));height:calc(48 * var(--px));min-width:42px;min-height:42px;border-radius:calc(12 * var(--px));background:#1d1d1d;box-shadow:inset 0 0 0 1px oklch(100% 0 0/.12);color:#fff}
-.cs-av svg{width:55%;height:55%}
 .cs-btn{display:block;padding:calc(13 * var(--px));min-height:44px;display:grid;place-items:center;border-radius:calc(12 * var(--px));background:#fff;color:#000;font-size:max(14px,calc(14.5 * var(--px)));font-weight:500;transition:background-color .2s}
 @media (hover:hover){.cs-btn:hover{background:oklch(92% 0 0)}}
 .cs-n{display:flex;flex-direction:column;gap:calc(14 * var(--px));padding:calc(22 * var(--px));border-radius:calc(18 * var(--px));background:#fff;box-shadow:0 0 0 1px oklch(0% 0 0/.04)}
@@ -1412,7 +1408,7 @@ html[data-tema="chiaro"] .menu{background:oklch(100% 0 0/.985)}
 @media (hover:hover){.pn-det:hover{background:oklch(0% 0 0/.1)}}
 .pn-det[aria-expanded="true"]{background:#111;color:#fff}
 .pn-quota{display:flex;align-items:center;gap:10px;max-width:15em;padding:10px 12px;border-radius:12px;box-shadow:inset 0 0 0 1px oklch(0% 0 0/.08)}
-.pn-qi{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#111;color:#fff}.pn-qi svg{width:14px;height:14px}
+.pn-qi{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#111;color:#fff}
 .pn-quota small{display:block;font-size:11.5px;color:var(--ink-3)}
 .pn-quota b{display:block;font-size:13px;font-weight:500;line-height:1.3;color:var(--ink)}
 .pn-lista{list-style:none;margin:0;columns:2;column-gap:20px;padding:calc(20 * var(--px)) calc(18 * var(--px)) calc(8 * var(--px))}
@@ -1461,7 +1457,7 @@ html[data-tema="chiaro"] .menu{background:oklch(100% 0 0/.985)}
 .pd-nera{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(26 * var(--px));border-radius:calc(20 * var(--px));background:#0b0b0b;color:#fff;text-align:center}
 .pd-bts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .pd-bt{display:grid;justify-items:start;gap:4px;width:max(118px,calc(132 * var(--px)));padding:14px;border-radius:14px;background:#161616;box-shadow:inset 0 0 0 1px oklch(100% 0 0/.08);text-align:left}
-.pd-bt i{display:grid;place-items:center;width:22px;height:22px;color:#f2b45a}.pd-bt i svg{width:18px;height:18px}
+.pd-bt i{display:grid;place-items:center;width:22px;height:22px;color:#f2b45a}
 .pd-bt small{font-size:11.5px;color:oklch(100% 0 0/.55)}
 .pd-bt b{font-size:max(18px,calc(22 * var(--px)));font-weight:500;letter-spacing:-.03em;line-height:1.1}
 .pd-nera h4{margin-top:12px;font-size:max(18px,calc(21 * var(--px)));font-weight:500;letter-spacing:-.02em}
@@ -2369,15 +2365,15 @@ img.shot{display:block;width:100%;height:100%;object-fit:cover;object-position:l
 .wk-pic.cap-hero{background:#f2f1ed;box-shadow:0 0 0 1px var(--riga),0 34px 70px -40px oklch(0% 0 0/.55)}
 .wk-pic.cap-hero img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 
-/* v4.36 · il logo di Lyra è il ritratto di Talete, lo stesso dell'app (sprite #lyra-mark).
-   Ha i suoi colori: niente tinta né tratto, e un po' più grande di un segno di un colore solo,
-   perché il viso si riconosca. Nei cerchi dei piani sta sul blu quasi nero delle icone. */
-.lyra-mk{overflow:visible}
-.marchio svg.lyra-mk{height:calc(28 * var(--px));margin-block:calc(-4 * var(--px))}
+/* v4.40 · il logo di Lyra è il busto di Talete, lo stesso dell'app; nei segni piccoli c'è la sola testa
+   (lyra-testa.webp, una per tutta la pagina). Ha i suoi colori: niente tinta né tratto, e un po' più
+   grande di un segno di un colore solo, perché il viso si riconosca. Nei cerchi dei piani sta sul blu
+   quasi nero delle icone. */
+.lyra-mk{display:block;width:100%;height:100%;object-fit:contain}
+.marchio .lyra-mk{width:auto;height:calc(28 * var(--px));margin-block:calc(-4 * var(--px))}
 .pn-qi,.pn-scuro .pn-qi,[data-gt].pn:not(.giorno) .pn-qi,.cs-av,[data-gt].cs:not(.giorno) .cs-av{background:#080b22}
-.pn-qi svg.lyra-mk{width:22px;height:22px}
-.pd-bt i svg.lyra-mk{width:22px;height:22px}
-.cs-av svg.lyra-mk{width:80%;height:80%}
+.pn-qi .lyra-mk,.pd-bt i .lyra-mk{width:22px;height:22px}
+.cs-av .lyra-mk{width:80%;height:80%}
 
 /* v4.13 · DARWIN in arrivo: finché il link vero non c'è, la card lo dice chiaramente.
    La scritta grande e' in Inter, dritta, nel verde dell'accento, e respira piano (v4.35: prima Caveat inclinato);

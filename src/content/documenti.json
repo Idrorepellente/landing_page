@@ -3,7 +3,7 @@
     "file": "/docs/lyra-user-guide.pdf",
     "titolo": "User guide",
     "pagine": 149,
-    "byte": 13471459
+    "byte": 13414291
   },
   "guide": [
     {
@@ -11,12 +11,12 @@
       "titolo": "Writing strategies",
       "etichetta": "Strategie",
       "descrizione": "Il contratto, il descrittore, l'allocatore, le uscite e il live; e le strategie disegnate come grafo di nodi.",
-      "pagine": 95,
+      "pagine": 91,
       "fonti": [
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 1172496
+      "byte": 1168317
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
@@ -27,7 +27,7 @@
       "fonti": [
         "overlays/OVERLAY_TEMPLATE.md"
       ],
-      "byte": 581875
+      "byte": 607264
     },
     {
       "file": "/docs/lyra-guide-weight-modes.pdf",
@@ -38,7 +38,7 @@
       "fonti": [
         "weights/WEIGHT_MODE_TEMPLATE.md"
       ],
-      "byte": 586027
+      "byte": 611514
     },
     {
       "file": "/docs/lyra-guide-metrics.pdf",
@@ -49,7 +49,7 @@
       "fonti": [
         "metrics/METRIC_TEMPLATE.md"
       ],
-      "byte": 633752
+      "byte": 659294
     }
   ],
   "agente": [
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3251,
-      "sha256": "32d7c7c3a14969338b105bc453f612f72cfd25d7150b52b698e6ab7ed6b8bdf8",
-      "byte": 153394
+      "righe": 3150,
+      "sha256": "fcf24a1d1e7fc2dd06971cc57d1099fc2a50aa55ba9ba54a5a9785e60816b3df",
+      "byte": 145560
     },
     {
       "chiave": "strategy_blueprint",
@@ -146,6 +146,6 @@
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 98299
+    "byte": 95648
   }
 }

@@ -915,8 +915,20 @@ rsi_14 = (100 - 100 / (1 + up / dn)).iloc[-1]
 
 For a D1 strategy recomputing a window at every bar costs little. When it does
 not (long windows on intraday bars, many symbols), compute the whole series
-once — on the first call, or from data passed by `prepare_extra_data` — and
-read it with `.loc[:t_decision]` afterwards.
+once and read it with `.loc[:t_decision]` afterwards. Keep it together with the
+last bar it was computed on: in a backtest the bars are all there from the
+start, live a new one arrives at every step and a series computed on the first
+call would stay behind.
+
+```python
+def _ema(self, sym, ind, span):
+    last = ind.close.index[-1]
+    cached = self._emas.get((sym, span))             # self._emas = {} in __init__
+    if cached is None or cached[0] != last:          # once in a backtest, every bar live
+        cached = (last, ind.close.ewm(span=span, adjust=False).mean())
+        self._emas[(sym, span)] = cached
+    return cached[1]
+```
 
 ### The indicator pool and `required_indicators`
 
@@ -941,21 +953,13 @@ declares them is not exercised by the agent's quick check (its walk-forward is
 the test). A strategy that wants the pool builds one of its own (see
 [Usage pattern (today)](#usage-pattern-today)).
 
-### Registering new built-in indicators
+### An indicator the pool does not have
 
-If you add one you use often, register it in the global pool:
-
-```python
-# In a module loaded at start-up (e.g. my_extension.py)
-from core.indicator_pool import register_indicator
-
-def _my_oscillator(df, period):
-    # ... compute ...
-    return series
-
-register_indicator("my_osc", _my_oscillator)
-# Now an IndicatorPool can compute "my_osc_14"
-```
+Compute it in the strategy, from the bar (see the top of this section), or
+write it as an indicator in the View and read it with `indicator(...)`
+([Reading your indicators](#reading-your-indicators-corecustom_indicators)). The pool's
+registry is shared by every strategy, so artifact code can read it but not add
+to it: `register_indicator` is refused by the code check.
 
 ### The strategy does not appear in «Run backtest»
 
@@ -1054,9 +1058,8 @@ on `indicators_by_symbol[sym]`. Two supported routes:
   other timeframes to the instance, `self.timeframes["H4"]["EURUSD"]` → an
   OHLCV DataFrame, already aligned to the common period. You compute the
   indicator on the **last closed bar** of that series;
-- **a pool of your own** inside the strategy, built on the data that
-  `prepare_extra_data` passes to the constructor (the pattern at the end of
-  this section).
+- **a pool of your own** inside the strategy, built on the bars the engine
+  passes to it (the pattern at the end of this section).
 
 #### Syntax
 
@@ -1081,17 +1084,23 @@ With `extra_timeframes=["H4"]` in the DESCRIPTOR:
 
 ```python
 def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
+    M5, H4 = pd.Timedelta(minutes=5), pd.Timedelta(hours=4)
     h4 = self.timeframes.get("H4", {}).get("EURUSD")
     if h4 is None:
         return []                                   # not attached: nothing to decide
-    closed = h4.loc[h4.index < t_decision]           # only the H4 bars already closed
+    closed = h4.loc[:pd.Timestamp(t_decision) + M5 - H4]   # only the H4 bars already closed
     sma_h4 = closed["close"].rolling(50).mean().iloc[-1]
     atr_m5 = indicators_by_symbol["EURUSD"].atr.loc[:t_decision].iloc[-1]
     # ... logic ...
 ```
 
-Whether the bar labelled `t_decision` is closed depends on how the file
-labels its bars: `strategies/_mtf_example/` shows the check for the D1/H4 case.
+**A bar carries the time it starts.** The H4 bar labelled 12:00 holds the
+trades from 12:00 to 16:00: at 14:30 it is already in the table, with a close
+nobody knows yet. `h4.loc[:t_decision]` and `h4.index < t_decision` both let it
+in, and the backtest reads the future. A bar is closed when its start plus its
+length is not after the end of the decision bar, which is what the slice above
+says: start + H4 ≤ `t_decision` + M5. `strategies/_mtf_example/` does the same
+for D1 and H4.
 
 #### Anti-leak guarantee (important)
 
@@ -1128,41 +1137,39 @@ The system has two indicator infrastructures side by side:
   `has_full_bars()` says whether open/high/low are the real ones: on a source lacking those fields `ohlcv()` falls back to `close` instead of raising, and this method lets you notice.
 - **`core.indicator_pool.IndicatorPool`**: a dynamic string-keyed pool (`sma_200`, `rsi_14@H4`, etc.), it supports multi-timeframe and automatic routing per asset class. Not wired into the engine yet.
 
-For a strategy that wants the pool, the clean route today is to **instantiate `IndicatorPool` internally**, on the data the `prepare_extra_data` hook passes to the constructor:
+For a strategy that wants the pool, the clean route today is to **instantiate `IndicatorPool` internally**, on the bars the engine passes to it:
 
 ```python
 from core.indicator_pool import IndicatorPool
 from strategies.base import BaseAtomicStrategy
 
-def prepare_extra_data(cfg: dict) -> dict:
-    from data.loader import load_fx_pair
-    pairs = ["EURUSD", "GBPUSD"]
-    return {"all_data": {p: load_fx_pair(p, interval="M5") for p in pairs}}
+class FXMultiTFTrend(BaseAtomicStrategy):              # timeframe=StrategyTimeframe.M5
+    NAMES = ["atr_14",            # M5 ATR (base)
+             "sma_50@H4",         # SMA on H4 (resample + anti-leak)
+             "sma_200@D1",        # SMA on D1
+             "rsi_14@H4"]
 
-class FXMultiTFTrend(BaseAtomicStrategy):
-    def __init__(self, all_data: dict, base_tf: str = "M5", **params):
+    def __init__(self, **params):
         super().__init__()
-        # A multi-TF pool private to the strategy
-        self._pool = IndicatorPool(data=all_data, base_timeframe=base_tf)
-        self._pool.precompute([
-            "atr_14",            # M5 ATR (base)
-            "sma_50@H4",         # SMA on H4 (resample + anti-leak)
-            "sma_200@D1",        # SMA on D1
-            "rsi_14@H4",
-        ])
+        self._pool, self._pool_last = None, None
+
+    def _multi_tf(self, indicators_by_symbol):
+        last = max(ind.close.index[-1] for ind in indicators_by_symbol.values())
+        if self._pool_last != last:                    # once in a backtest, every bar live
+            self._pool = IndicatorPool(data={s: i.ohlcv() for s, i in indicators_by_symbol.items()},
+                                       base_timeframe="M5")
+            self._pool.precompute(self.NAMES)
+            self._pool_last = last
+        return self._pool
 
     def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio):
-        # indicators_by_symbol comes from the engine (PrecomputedIndicators),
-        # the multi-TF values come from the internal pool
-        for sym in self._pool.data:
-            sma_d1 = self._pool.get(sym, "sma_200@D1").loc[:t_decision].iloc[-1]
-            sma_h4 = self._pool.get(sym, "sma_50@H4").loc[:t_decision].iloc[-1]
-            rsi_h4 = self._pool.get(sym, "rsi_14@H4").loc[:t_decision].iloc[-1]
+        pool = self._multi_tf(indicators_by_symbol)
+        for sym in indicators_by_symbol:
+            sma_d1 = pool.get(sym, "sma_200@D1").loc[:t_decision].iloc[-1]
+            sma_h4 = pool.get(sym, "sma_50@H4").loc[:t_decision].iloc[-1]
+            rsi_h4 = pool.get(sym, "rsi_14@H4").loc[:t_decision].iloc[-1]
             # ... multi-TF logic ...
 ```
-
-The keys returned by `prepare_extra_data` reach the constructor as keyword
-arguments (see [Optional hooks](#optional-hooks-for-strategies-with-special-needs)).
 
 In future the engine may become natively multi-TF by integrating `IndicatorPool` as the default. Until then, the routes above are the supported ones.
 
@@ -1286,7 +1293,7 @@ class FXTrendStrategy(BaseAtomicStrategy):
 
 Nothing else needs touching: the framework automatically handles:
 
-1. **Data loading**: `load_universe()` detects FX symbols and loads them from `data/cache_fx_d1/` (Dukascopy) instead of yfinance.
+1. **Data loading**: their bars sit with everyone else's, in `data/assets/<TF>/`, downloaded from Dukascopy on the Data page.
 2. **Indicator annualisation**: `realized_vol` for FX uses 260 bars/year instead of 252 (FX trades 5 days a week without equity holidays).
 3. **Execution costs**: the engine applies `fx_spread_bps=0.5` and `fx_slippage_bps=0.5` for every FX trade, instead of the equity `spread_bps=2.0` / `slippage_bps=5.0`. The round-trip cost on a major pair is ~2 bps, reflecting interbank liquidity.
 
@@ -1304,243 +1311,134 @@ PortfolioConfig(
 )
 ```
 
-> ⚠️ **WARNING — intraday strategies (M5/M15/M30/H1)**: point 1 above (data loading via `load_universe`) loads **D1** for every symbol (both FX and equity), **even if the strategy declares `timeframe=StrategyTimeframe.M5`**. The descriptor's `timeframe` field is informative, it does NOT drive the loader.
->
-> An intraday strategy that does not handle the problem explicitly will receive daily data and fail silently: hourly kill zones never fire (a daily timestamp is not inside London 07:00-09:00 UTC), the warm-up on an M5 EMA(200) needs 800 bars but daily gives you ~250 a year, intra-bar sweep & reclaim makes no sense. The diagnosis is treacherous: the backtest runs without errors, but makes 0 trades over 0 folds.
->
-> **The solution**: a `prepare_extra_data(cfg)` hook that loads the real intraday TF, plus the `__replace_data_for_symbols__` key in the return. Documented in:
-> - **"Intraday FX strategies"** just below (loader: `load_fx_pair(interval="M5")`)
-> - **"Intraday equity strategies"** (loader: `load_equity_intraday(interval="M5")`)
-> - **"Internal multi-timeframe"** (the `resample_to_tf` utility to derive H1/H4/D1 from M5)
->
-> The pattern is asset-agnostic: the fix in the runner (`run_walkforward.py` section 5b, `__replace_data_for_symbols__`) replaces **any** symbol in the `data` dict, and the engine natively supports heterogeneous TFs (`backtest/engine.py:_build_trading_calendar` takes the `union` of the indices; the main loop and mark-to-market skip symbols missing at a given `t`).
+### Intraday strategies: declare the `timeframe`
 
-### Intraday FX strategies: the M5 pattern with `prepare_extra_data`
-
-For any FX strategy trading on a timeframe below D1, you must:
-
-1. Download M5 with `python scripts/download_dukascopy_fx.py --m5-only --yes` (populates `data/cache_fx_m5/`). M5 granularity is the minimum the system supports.
-2. Define a `prepare_extra_data(cfg)` hook in the descriptor that loads `cache_fx_m5/` with `load_fx_pair(pair, interval="M5", start=..., end=...)`.
-3. Pre-compute in the hook any timeframe-sensitive indicators too (e.g. ATR), because the framework's indicator pool will compute them on the D1 data loaded by default.
-4. Make the strategy class accept extra kwargs (`ohlcv_by_symbol`, `precomputed_atr_by_symbol`, etc.) that the framework injects automatically into the constructor.
-5. Make the strategy read the data from the kwargs instead of the standard `PrecomputedIndicators` (which stay at D1 granularity).
-6. **Also return from the hook the special key `__replace_data_for_symbols__: dict(ohlcv_by_symbol)`**. This is essential, because otherwise the backtest's `data` dict holds the FX pairs at D1 (loaded by `load_universe`) and the engine iterates over D1 timestamps, preventing any intraday kill zone from firing.
-
-#### Consistency with the framework's multi-TF design
-
-The framework **natively** supports symbols at heterogeneous timeframes in the backtest's `data` dict. The proof is in `backtest/engine.py`:
-
-- `_build_trading_calendar` (~line 1191): the loop's time axis is the UNION of all the symbols' indices (`union_idx.union(df.index)`). So if `data["EURUSD"]` is M5 and `data["SPY"]` is D1, the loop iterates over all the M5 timestamps plus all the daily ones.
-- Main loop (~line 909): `if t_execution not in df_sym.index: continue`. A silent skip for symbols with no bar at a given `t`. So at an M5 timestamp of 09:35 the loop does not trade SPY (which only has the 00:00 daily bar).
-- Mark-to-market (~line 1060): the same protection.
-
-Practical consequence: replacing `data["EURUSD"]` from D1 with M5 is **architecturally legitimate** and breaks nothing. The `indicator@TF` syntax (e.g. `sma_200@H4`) keeps working and stays orthogonal for higher-TF derivations inside the same strategy.
-
-**Current design limit** (a future case, not blocking today): if an ensemble combines strategies on the same symbol at different TFs (e.g. `hvn_hedge_fx` D1 + `fx_volumetric_intraday` M5 on the same EURUSD), `data["EURUSD"]` must be at the **finest TF required** (M5 in this case); the D1 strategy will then have to read from `close@D1` (internal resample) or have its own data access channel. For the single-strategy case this is not a problem.
-
-A bare-bones minimal example (see `strategies/_fx_volumetric_intraday/` for a complete implementation):
+The runner reads `timeframe` from the DESCRIPTOR and loads **those** bars for
+every symbol of the universe: currencies, stocks, ETFs and crypto alike. An M5
+strategy is written like a daily one, with no hook, no loader and no data in the
+constructor. A complete `strategy.py` on 5-minute currencies:
 
 ```python
-# strategies/<name>/strategy.py
+"""London breakout on M5 currencies: with the break of the night range, flat at
+the end of the session."""
+import pandas as pd
 
-FX_PAIRS = ["EURUSD", "GBPUSD", "USDJPY", ...]  # the pairs the strategy trades
+from core.types import Side, Signal, StrategyStyle, flat_signal
+from data.universe import AssetClass
+from strategies.base import BaseAtomicStrategy
+from strategies.descriptor import StrategyCategory, StrategyDescriptor, StrategyTimeframe
 
-def prepare_extra_data(cfg: dict) -> dict:
-    """Loads M5 explicitly from cache_fx_m5/ and pre-computes the M5 ATR."""
-    from data.loader import load_fx_pair
-    import pandas as pd
+M5 = pd.Timedelta(minutes=5)
 
-    start = cfg.get("data", {}).get("start_date")
-    end = cfg.get("data", {}).get("end_date")
 
-    ohlcv_by_symbol, atr_by_symbol = {}, {}
-    for pair in FX_PAIRS:
-        df = load_fx_pair(pair, interval="M5", start=start, end=end)
-        if df is None or df.empty:
-            continue
-        ohlcv_by_symbol[pair] = df
-        # ATR(14) on the real M5 bars (NOT on the D1 bars the framework would use)
-        tr = pd.concat([
-            df["high"] - df["low"],
-            (df["high"] - df["close"].shift(1)).abs(),
-            (df["low"]  - df["close"].shift(1)).abs(),
-        ], axis=1).max(axis=1)
-        atr_by_symbol[pair] = tr.rolling(14, min_periods=1).mean()
+class LondonBreakout(BaseAtomicStrategy):
+    def __init__(self, open_hour: int = 7, close_hour: int = 16, atr_mult: float = 1.0):
+        super().__init__()
+        self.open_hour, self.close_hour, self.atr_mult = open_hour, close_hour, atr_mult
 
-    if not ohlcv_by_symbol:
-        raise RuntimeError(
-            "No M5 pair loaded. Run:\n"
-            "    python scripts/download_dukascopy_fx.py --m5-only --yes"
-        )
-    return {
-        # Data passed as kwargs to the strategy's __init__
-        "ohlcv_by_symbol": ohlcv_by_symbol,
-        "precomputed_atr_by_symbol": atr_by_symbol,
-        # SPECIAL KEY read by run_walkforward.py: it replaces, in the backtest's
-        # `data` dict, the DataFrames of these symbols with the real M5 bars.
-        # Without this key, the engine keeps iterating over D1 timestamps
-        # (loaded by load_universe by default) and the hourly M5 kill zones
-        # never fire. The key is removed from the kwargs before they are
-        # passed to the strategy's __init__ (it does not reach the constructor).
-        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
-    }
+    @property
+    def style(self) -> StrategyStyle:
+        return StrategyStyle.BREAKOUT
+
+    @property
+    def allowed_asset_classes(self) -> set:
+        return {AssetClass.FX_SPOT}
+
+    def reset(self):
+        pass
+
+    def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio) -> list:
+        now = pd.Timestamp(t_execution)                     # UTC
+        in_session = self.open_hour <= now.hour < self.close_hour
+        day = now.normalize()
+        signals = []
+        for sym, ind in (indicators_by_symbol or {}).items():
+            held = sym in portfolio.positions
+            if held and not in_session:
+                signals.append(flat_signal(sym, t_execution, style=self.style))
+            if held or not in_session:
+                continue                                    # nothing to say = hold
+            night = slice(day, day + pd.Timedelta(hours=self.open_hour) - M5)
+            high, low = ind.high.loc[night], ind.low.loc[night]
+            if len(high) < 12:
+                continue                                    # no night, no range
+            close = ind.close.loc[:t_decision].iloc[-1]
+            band = self.atr_mult * ind.atr.loc[:t_decision].iloc[-1]    # ATR of 14 M5 bars
+            side = (Side.LONG if close > high.max() + band else
+                    Side.SHORT if close < low.min() - band else None)
+            if side is not None:
+                signals.append(Signal(symbol=sym, side=side, timestamp=t_execution,
+                                      strength=1.0, style=self.style))
+        return signals
 
 
 DESCRIPTOR = StrategyDescriptor(
-    name="my_fx_intraday",
-    timeframe=StrategyTimeframe.M5,
-    factory=lambda params: MyFXStrategy(**{
-        k: v for k, v in params.items() if not k.startswith("exit_")
-    }),
-    default_params={
-        # ... tunable parameters of the strategy. Do NOT put here parameters
-        # used only by prepare_extra_data (e.g. atr_period): the factory would
-        # pass them to an __init__ that does not accept them -> TypeError.
-    },
-    extra_universe_symbols=FX_PAIRS,
-    # ...
+    name="london_breakout",
+    description="M5 break of the night range, flat at the end of the London session",
+    category=StrategyCategory.INTRADAY_TREND,
+    timeframe=StrategyTimeframe.M5,                         # <- the bars it trades on
+    included_instruments=["EURUSD", "GBPUSD", "USDJPY"],
+    factory=lambda params: LondonBreakout(**{
+        k: v for k, v in params.items() if not k.startswith("exit_")}),
+    default_params={"open_hour": 7, "close_hour": 16, "atr_mult": 1.0},
+    min_lookback_days=300,                                  # bars of the timeframe
+    backtest_script="strategies/london_breakout/run_backtest.py",
+    output_path_pattern="output/strategies/wf_london_breakout_oos_equity*.parquet",
+    stream_category="intraday",
 )
 ```
 
-In the strategy's `__init__`:
+What changes from a daily strategy:
+
+- **Windows are bars of your timeframe.** `ind.atr` is the ATR of 14 M5 bars and
+  an EMA(200) covers 200 × 5 minutes. A day is 288 M5 bars on currencies (24
+  hours) and 78 on US stocks (regular hours only). `min_lookback_days` counts
+  bars too: it is the history the live runner asks for.
+- **Times are UTC, without a time zone**, and a bar carries the time it starts.
+  New York opens at 14:30 UTC in winter and at 13:30 in summer: for a window in
+  local time convert the instant instead of writing the hour in the code.
+- **Costs weigh more.** The same costs are paid on much smaller moves: an M5
+  strategy on stocks pays 14 bps for every round trip.
 
 ```python
-class MyFXStrategy(BaseAtomicStrategy):
-    def __init__(
-        self,
-        # ... tunable parameters ...
-        ohlcv_by_symbol: Optional[dict] = None,
-        precomputed_atr_by_symbol: Optional[dict] = None,
-    ):
-        super().__init__()
-        # ... parameter assignments ...
-        # Preferred channel: the M5 data pre-loaded by the hook
-        self._ohlcv_by_symbol = ohlcv_by_symbol or {}
-        self._atr_by_symbol = precomputed_atr_by_symbol or {}
+ny = pd.Timestamp(t_execution).tz_localize("UTC").tz_convert("America/New_York")
+in_session = (9, 30) <= (ny.hour, ny.minute) < (16, 0)
 ```
 
-And when reading data (e.g. inside `generate_signals`):
-
-```python
-def _ohlcv(self, ind, t_dec, sym):
-    """Reads OHLCV: first from the M5 data loaded by the hook, otherwise from PrecomputedIndicators."""
-    # Channel 1: the real M5 from the hook (preferred)
-    if sym in self._ohlcv_by_symbol:
-        sub = self._ohlcv_by_symbol[sym].loc[:t_dec]
-        return sub["open"], sub["high"], sub["low"], sub["close"], sub["volume"]
-    # Channel 2: fallback on PrecomputedIndicators (usually D1 - degraded mode)
-    return None  # or fallback logic if the strategy also runs on D1
-```
-
-**Common pitfalls this pattern avoids:**
+**Where the bars come from.** `data/assets/<TF>/<symbol>.parquet`, downloaded on
+the Data page at the timeframe you need; without that file they are built from
+the nearest finer one on disk (M5 from M1, H4 from H1). A symbol with neither
+is left out and listed in the log; if nothing is left to trade the backtest
+ends without trades and the page says which data is missing.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `TypeError: __init__() got unexpected keyword argument 'atr_period'` | You put `atr_period` (or another hook-only param) in `default_params` but `__init__` does not accept it | Remove the param from `default_params`. The hook reads it from `cfg["strategy"]["params"]` with a default |
-| 0 trades over 0 folds, "Backtest range ~700 bars/2 years" | You are receiving D1 (the default loader). `prepare_extra_data` is missing | Add the hook as above |
-| The log says `Hook returned kwargs: [...]` with M5 loaded, BUT "Backtest range" stays at ~700 bars | The hook loads M5 but does NOT replace the backtest's `data` dict. The engine keeps iterating over D1 | Add the key `__replace_data_for_symbols__: dict(ohlcv_by_symbol)` to the hook's return |
-| Endless warm-up, the first signal never emitted | The warm-up threshold `bias_ema_slow * 4` was sized for M5 (~800 bars = 3 days of M5 = fine) but you are receiving D1 (800 bars = 3 years!) | Fix with `prepare_extra_data` + `__replace_data_for_symbols__` as above |
-| The "London 07:00-09:00 UTC" kill zone never fires | On D1 every timestamp is 00:00 UTC, so it never falls inside the window | Fix with `prepare_extra_data` as above |
-| Crash with `KeyError: 'open'` or similar | The pre-loaded data does not have the required column | Check that `load_fx_pair` returns a DataFrame with `[open, high, low, close, volume]` as the minimum columns |
+| «no data», or `[TF] ... M5 missing` in the log | The bars of that timeframe are not on disk, nor finer ones | Download them on the Data page |
+| The New York window never fires, or fires an hour off for half the year | Times are UTC, and New York changes hour | Convert the instant, as above |
+| No alpha and beta in the results | The benchmark has no bars at this timeframe | Download it at the same timeframe |
+| `KeyError` or no signal on some symbols | They have different trading hours: at some instants a symbol has no bar | Read with `.loc[:t_decision]`, never with a fixed position |
 
-For a complete reference implementation see `strategies/_fx_volumetric_intraday/`.
+### Deriving a higher timeframe yourself: `resample_to_tf`
 
-### Intraday equity strategies: the M5 pattern with `load_equity_intraday`
-
-The same `prepare_extra_data` + `__replace_data_for_symbols__` pattern applies to intraday **equity** strategies. The symmetric loader is `load_equity_intraday` (a clean alias over `polygon_loader.load_minute`, with the same signature as `load_fx_pair`):
-
-```python
-from data.loader import load_equity_intraday
-df = load_equity_intraday("SPY", interval="M5", start="2020-01-01", end="2026-01-01")
-```
-
-Key differences from the FX case (important):
-
-1. **A different loader**: `load_equity_intraday(symbol, interval, start, end)`. It supports `interval` in `["M1", "M5", "M15", "M30", "H1"]`; `load_fx_pair` supports only `["D1", "M5"]`.
-2. **Cache directory**: `cache_polygon_m{N}/` (N = minutes) instead of `cache_fx_m5/`. To populate it: `python scripts/download_polygon_m5.py --pairs <SYMBOL> --minutes 5`.
-3. **Timezone**: `load_equity_intraday` returns **tz-naive UTC** by default (`normalize_tz_to_utc=True`), for consistency with the rest of the framework. If you want tz-aware US/Eastern (handy for NYSE kill zones), pass `normalize_tz_to_utc=False`.
-4. **Regular hours**: filters 09:30-16:00 ET by default (`regular_hours_only=True`). Pre-market/after-hours excluded. To include them: `regular_hours_only=False`.
-5. **Typical range**: 78 M5 bars a day (equity regular hours) against 288 M5 bars a day (FX, 24 hours).
-6. **Costs**: the framework applies `spread_bps=2.0` + `slippage_bps=5.0` for equity, vs `fx_spread_bps=0.5` / `fx_slippage_bps=0.5` for FX. Over 1500 trades a year the difference is worth ~3% of the annual costs.
-
-Minimal example for intraday equity (structure identical to the FX case):
+`extra_timeframes` ([additional SERIES](#multi-timeframe-additional-series-extra_timeframes))
+is the simple way: the runner prepares the series. `resample_to_tf` derives one
+from bars you already hold (open=first, high=max, low=min, close=last,
+volume=sum). The target cannot be finer than the source. Read only the bars
+already closed, exactly as with `extra_timeframes`:
 
 ```python
-# strategies/<name>/strategy.py
-
-EQUITY_INTRADAY_SYMBOLS = ["SPY", "QQQ", "NVDA", "AAPL", "MSFT", ...]
-
-def prepare_extra_data(cfg: dict) -> dict:
-    """Loads M5 equity from cache_polygon_m5/ and pre-computes the M5 ATR."""
-    from data.loader import load_equity_intraday
-    import pandas as pd
-
-    start = cfg.get("data", {}).get("start_date")
-    end = cfg.get("data", {}).get("end_date")
-
-    ohlcv_by_symbol, atr_by_symbol = {}, {}
-    for sym in EQUITY_INTRADAY_SYMBOLS:
-        try:
-            df = load_equity_intraday(sym, interval="M5", start=start, end=end)
-        except FileNotFoundError:
-            continue
-        if df is None or df.empty:
-            continue
-        ohlcv_by_symbol[sym] = df
-        # ATR(14) on the real M5 bars
-        tr = pd.concat([
-            df["high"] - df["low"],
-            (df["high"] - df["close"].shift(1)).abs(),
-            (df["low"]  - df["close"].shift(1)).abs(),
-        ], axis=1).max(axis=1)
-        atr_by_symbol[sym] = tr.rolling(14, min_periods=1).mean()
-
-    if not ohlcv_by_symbol:
-        raise RuntimeError(
-            "No M5 equity symbol loaded. Run:\n"
-            "    python scripts/download_polygon_m5.py --yes  (needs a Polygon API key)"
-        )
-    return {
-        "ohlcv_by_symbol": ohlcv_by_symbol,
-        "precomputed_atr_by_symbol": atr_by_symbol,
-        # SPECIAL KEY (see the intraday FX section above)
-        "__replace_data_for_symbols__": dict(ohlcv_by_symbol),
-    }
-```
-
-The descriptor is **structurally identical** to the FX case, replacing:
-- `extra_universe_symbols=EQUITY_INTRADAY_SYMBOLS` (equity tickers)
-- `category=StrategyCategory.INTRADAY_MEAN_REV` (or similar)
-- `timeframe=StrategyTimeframe.M5`
-- `tags=["equity", "intraday", "m5", ...]`
-
-**Pitfalls specific to intraday equity:**
-
-| Symptom | Cause | Fix |
-|---|---|---|
-| `cache_polygon_m5/SPY.parquet` does not exist | You have not downloaded Polygon M5 | `python scripts/download_polygon_m5.py --yes` (needs a Polygon API key, NOT free like Dukascopy FX) |
-| The 09:30-11:00 ET kill zone does not fire even with M5 loaded | The data is UTC-naive by default, but you are doing `t.hour == 9` expecting ET | Pass `normalize_tz_to_utc=False` to the loader and think in ET, or shift the time windows into UTC (e.g. 14:30-16:00 UTC = 09:30-11:00 EDT in summer) |
-| Only ~78 bars a day | The default `regular_hours_only=True` filters 09:30-16:00 ET | For pre-market/after-hours: `load_equity_intraday(..., regular_hours_only=False)` |
-| SPY M5 + SPY D1 conflict in the same ensemble | `data["SPY"]` can hold only one TF | An architectural limit of the `data` dict. If SPY is needed at both TFs: either use `resample_to_tf(data["SPY"], "D1")` internally in the D1 strategy, or declare only one of the two TFs in `extra_universe_symbols` |
-
-For an equity reference implementation, **there is not yet a strategy in the project** (as of this guide): the `_fx_volumetric_intraday` strategy is the template, replacing loader and symbols as above.
-
-### Multi-timeframe inside a strategy: `resample_to_tf`
-
-A strategy receiving data at a given TF (e.g. M5 via `prepare_extra_data`) can derive higher TFs internally (H1, H4, D1) with the OHLCV-aware utility:
-
-```python
+import pandas as pd
 from data.loader import resample_to_tf
 
-# Inside generate_signals or in __init__:
-m5_df = self._ohlcv_by_symbol[sym]      # base M5
-h1_df = resample_to_tf(m5_df, "H1")     # derived H1 for the higher-TF bias
-d1_df = resample_to_tf(m5_df, "D1")     # derived D1 for the daily levels
+M5, H1 = pd.Timedelta(minutes=5), pd.Timedelta(hours=1)
+
+def _hourly(self, sym, ind, t_decision):
+    last = ind.close.index[-1]
+    cached = self._h1.get(sym)                       # self._h1 = {} in __init__
+    if cached is None or cached[0] != last:          # once in a backtest, every bar live
+        cached = self._h1[sym] = (last, resample_to_tf(ind.ohlcv(), "H1"))
+    return cached[1].loc[:pd.Timestamp(t_decision) + M5 - H1]     # closed bars only
 ```
-
-The aggregation applied is OHLCV-correct: open=first, high=max, low=min, close=last, volume=sum. **Constraint**: target TF >= base TF (M5 cannot be derived from D1, the intra-day information does not exist).
-
-For patterns such as "HTF bias on H4 + entry on M5" (Setup C of the volumetric forex manual) this is the standard way of working inside the strategy, without having to load two separate caches.
 
 ### Mixing equity + FX in the same strategy
 
@@ -2890,8 +2788,8 @@ folder) and `cfg["live"] = True`, and passes the result to the constructor
 exactly as the backtest does. It is computed again on a new decision day (on a
 new bar for intraday strategies) and whenever one of the categories in
 `required_external_data` receives new rows; if it fails, the strategy keeps
-the data of the previous cycle and the journal says so. The
-`__replace_data_for_symbols__` key is ignored live: the bars come from the feed.
+the data of the previous cycle and the journal says so. The hook brings extra
+data only: the bars are always the runner's, in a backtest and live.
 
 Two consequences for whoever writes a strategy:
 
@@ -3029,13 +2927,14 @@ starts in 2021. Comparing a signal that has existed for three years with one
 that has existed for fifteen would produce a backtest whose first twelve years
 are half blind, without saying so.
 
-If even a single symbol in the universe cannot obtain one of the requested
-timeframes, **the backtest does not start** and says which one is missing:
-carrying on would skip it in silence, and a cross-sectional strategy would give
-different results without flagging it.
+A symbol that cannot obtain one of the requested timeframes **is left out of the
+universe**, and the log lists it with what is missing; if too few remain for the
+strategy to choose among, the backtest ends without trades and says why.
 
-Strategies that do not declare `extra_timeframes` find `self.timeframes`
-containing only their own: nothing changes for them.
+`self.timeframes` holds the extra timeframes only: your own bars are in
+`indicators_by_symbol[sym].ohlcv()`. Its bars carry the time they start, so read
+only those already closed: see
+[Access from the strategy](#access-from-the-strategy).
 
 ### Backtest and live: what changes for the port
 

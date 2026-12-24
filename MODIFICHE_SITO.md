@@ -1,6 +1,16 @@
-# Sito — aggiornamento del 23 dicembre 2026
+# Sito — aggiornamento del 24 dicembre 2026
 
-## Ultime modifiche (v4.39, 23 dicembre)
+## Ultime modifiche (v4.40, 24 dicembre)
+- **Il logo è il busto di Talete con i capelli d'argento**, quello scelto per l'app. Nei segni piccoli (intestazione, piè di pagina, riquadro del team, card e dettagli dei piani) c'è la sola testa: un'immagine da 13 KB, `public/landing/img/lyra-testa.webp`, che la pagina scarica una volta e usa in 19 punti. Il disegno di prima stava dentro `capital.html`: tolto, la pagina pesa 15 KB in meno.
+- **Le icone**: `src/app/icon.svg`, `icon.png`, `icon1.png` e `favicon.ico` con la testa, perché nelle schede e nei risultati di Google si vedono a 16–32 pixel; `apple-icon.png` con il busto intero. In `public/`: `logo.svg` (la testa), `logo-lyra.png` e `lyra-logo-bianco-su-blu.png` (il busto).
+- **Le schermate dell'app**: 15 immagini, nelle due lingue, con il logo nuovo nella barra. Il resto dell'immagine è lo stesso.
+- **Pagine interne** (`darkTheme.css`, `landing.css`): tolto il filtro che sui fondi scuri rendeva bianco il logo; andava bene per il primo, che era di un colore solo.
+- **Pagina Documentazione**: i PDF hanno il logo nuovo in copertina e nelle figure. «Writing strategies» (91 pagine) è allineata alla guida dell'app, corretta il 23 dicembre dopo l'uscita della v4.39: le barre intraday, i timeframe aggiuntivi e gli indicatori tenuti in memoria. Lo stesso per il Markdown e per lo zip delle guide.
+- **Prove** (in locale): documenti 15, catalogo 22, `npm run lint` senza errori, `npm run build` riuscito; la home guardata in Chrome nei due temi, al computer e al telefono.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm install`, `npm run build`, pubblica. Niente sul database. Google e i browser tengono in memoria l'icona di prima: può volerci qualche giorno. Lo zip è cumulativo: contiene anche v4.36–v4.39, con le cose da controllare scritte lì.
+- File: `src/content/capital.html`, `capital.css`, `darkTheme.css`, `landing.css`, `documenti.json`; le icone in `src/app/`; in `public/`: `logo.svg`, `logo-lyra.png`, `lyra-logo-bianco-su-blu.png`, `landing/img/*.webp`, `docs/`; `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.39, 23 dicembre)
 - **Il sito passa a Next.js 16** (16.5.3, da 14.2.5) e a React 19. La 14 non riceve più correzioni: `npm audit` contava 15 librerie con vulnerabilità note, 2 critiche; ora nessuna.
 - **La posta** usa nodemailer 10 (da 6). Non la 11, uscita ieri: rifiuta gli indirizzi scritti in modo irregolare, e un `EMAIL_FROM` così fermerebbe tutte le email.
 - **Le pagine sono le stesse**: 535 risposte confrontate prima e dopo (pagine, redirect, icone, documenti, rotte senza account), stessi codici e stesso testo; undici schermate identiche. Il codice cambia solo dove Next 16 lo chiede: `searchParams` si attende (`/marketplace`, `/subscription/thank-you`) e le opzioni di Pyodide in `next.config.mjs` hanno il nome nuovo.
