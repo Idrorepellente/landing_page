@@ -9,6 +9,10 @@ required_external_data=["earnings"],
 maintenance={"data_refresh_every_days": 1},
 ```
 
+Candles, trades and order books are not a category: a site that gives them is
+added in **Settings › Data › Your data feeds**, without code, and then
+downloads like Yahoo or Dukascopy.
+
 A **source** (also called the *port* of the category) is the code that fills
 the folder and keeps it up to date. The system categories have one already
 (`data/sources/`):

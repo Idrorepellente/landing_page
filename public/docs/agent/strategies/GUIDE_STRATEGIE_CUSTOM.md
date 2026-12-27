@@ -1859,10 +1859,10 @@ def build(params, checkpoint=None):
 
 In backtest `build` produces a return series; live the runner must know which
 positions to hold, and that part is not in `build`. A strategy with bypass runs
-live only with a provider registered in `live/bypass.py` (`_PROVIDER`: an object
-with `.name`, `.target_weights(history, now)` and `.signals(history, now)`).
-Without one the runner refuses to start and says which strategy is missing it,
-rather than running with fewer components than were measured.
+live only with a provider: an object with `.name`, `.target_weights(history, now)`
+and `.signals(history, now)`, built by a function listed in `live/bypass.py`
+(`_COSTRUTTORI`). Without one the runner refuses to start and says which strategy
+is missing it, rather than running with fewer components than were measured.
 
 ### The old form: approaches
 
@@ -2425,8 +2425,11 @@ def generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfo
 * **Order flow.** An indicator may read the footprint (`fp.delta`, `fp.cvd`,
   `fp.stacked_imbalances(3)`, `fp.iceberg()`...): the strategy reads it like
   any other. In the live the bars just closed are downloaded from Dukascopy
-  for the assets whose footprint comes from its ticks; a footprint loaded from
-  a file has no new bars there, and the stream warns.
+  for the assets whose footprint comes from its ticks. For any other footprint
+  (dxFeed, a data feed added in Settings › Data, a file) and for a real order
+  book they come from a data feed, dxFeed or an added one, chosen asset by
+  asset on the Live page: the runner cannot be saved or started until that
+  connection has been checked.
 * **Errors stop the backtest at once**, with the reason: an indicator that is
   not in the library, an export or a param it does not have, an error in its
   code (`IndicatorError`). Outside `generate_signals` the calls raise.

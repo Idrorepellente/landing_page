@@ -98,9 +98,10 @@ TradingView.
 
 ## Order flow: the footprint of the asset
 
-On an asset with footprint data (Dukascopy ticks downloaded on the Data page,
-or an order-flow file) `fp` gives the volumes at each price of each bar,
-split between the sellers who hit the bid and the buyers who lifted the ask.
+On an asset with footprint data (downloaded on the Data page: Dukascopy ticks,
+the trades of dxFeed or those of a data feed added there; or an order-flow
+file) `fp` gives the volumes at each price of each bar, split between the
+sellers who hit the bid and the buyers who lifted the ask.
 Elsewhere every value is NaN (and False) and the editor's log says why.
 
 | Per bar (Series)                  | What it is |
@@ -208,7 +209,7 @@ PRIMITIVE = rsi_val
 | `export 'x' is defined twice`                        | two `export(..., "x")`, or `export(s)` and `PRIMITIVE = s` both meant as different values |
 | `unknown param(s) ...`                               | a strategy asked for a param the indicator does not declare with `param(...)` |
 | `Looks ahead` in the editor log                      | `shift(-n)`, `s.mean()`/`s.max()` of the whole series or `bfill()`: use rolling windows |
-| `fp: no order flow for ...` in the log               | the asset has no footprint at this timeframe: download the Dukascopy ticks or load an order-flow file on the Data page |
+| `fp: no order flow for ...` in the log               | the asset has no footprint at this timeframe: on the Data page download its ticks or trades (Dukascopy, dxFeed, a data feed of yours) or load an order-flow file |
 | huge values on some symbols                          | normalisation is missing (divide by `atr(...)` or use `roc`) |
 | `unexpected keyword argument 'linestyle'`            | a matplotlib parameter that does not exist: `plot`/`hline` only accept title, color, width, pane, style |
 | the thresholds appear on the price chart             | `hline` without `pane="separate"` while the indicator is in a separate panel |

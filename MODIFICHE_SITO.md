@@ -1,6 +1,14 @@
-# Sito — aggiornamento del 24 dicembre 2026
+# Sito — aggiornamento del 27 dicembre 2026
 
-## Ultime modifiche (v4.40, 24 dicembre)
+## Ultime modifiche (v4.41, 27 dicembre)
+- **Pagina Documentazione**: la User guide spiega i data feed aggiunti dall'utente (come si descrive un sito, scaricarne i dati, seguirli nella View, usarli nel live), che cosa succede chiudendo Lyra con un runner acceso, la scelta della società giusta su MetaTrader 5, i cicli di una strategia, il primo backtest senza dati. Le schermate cambiate sono rifatte.
+- **«Writing strategies»** e i Markdown di strategie, indicatori e categorie di dati: l'order flow, nei backtest e nel live, può arrivare anche da un feed dell'utente.
+- **Il controllo del codice che va nel marketplace** (`src/lib/analisiCodice.generated.ts`): la stessa versione dell'app di oggi. Le regole non cambiano.
+- **Prove** (in locale): documenti 15, controllo del codice 55, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm install`, `npm run build`, pubblica. Niente sul database. Lo zip è cumulativo: contiene anche v4.36–v4.40, con le cose da controllare scritte lì.
+- File: `public/docs/`, `src/content/documenti.json`, `src/lib/analisiCodice.generated.ts`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.40, 24 dicembre)
 - **Il logo è il busto di Talete con i capelli d'argento**, quello scelto per l'app. Nei segni piccoli (intestazione, piè di pagina, riquadro del team, card e dettagli dei piani) c'è la sola testa: un'immagine da 13 KB, `public/landing/img/lyra-testa.webp`, che la pagina scarica una volta e usa in 19 punti. Il disegno di prima stava dentro `capital.html`: tolto, la pagina pesa 15 KB in meno.
 - **Le icone**: `src/app/icon.svg`, `icon.png`, `icon1.png` e `favicon.ico` con la testa, perché nelle schede e nei risultati di Google si vedono a 16–32 pixel; `apple-icon.png` con il busto intero. In `public/`: `logo.svg` (la testa), `logo-lyra.png` e `lyra-logo-bianco-su-blu.png` (il busto).
 - **Le schermate dell'app**: 15 immagini, nelle due lingue, con il logo nuovo nella barra. Il resto dell'immagine è lo stesso.
