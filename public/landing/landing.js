@@ -48,7 +48,9 @@ const LYRA_CONFIG = {
   darwin1: "", darwin2: "", darwin3: "", darwin4: "",
   darwin_url1: "", darwin_url2: "", darwin_url3: "", darwin_url4: "",
   f1_name: "Marco Bassa", f2_name: "Eghosa Igbinedion", f4_name: "Matteo Betro",
-  f1_in: "", f2_in: "", f4_in: ""
+  f1_in: "https://www.linkedin.com/in/marco-bassa-512360372/",
+  f2_in: "https://www.linkedin.com/in/eghosa-matteo-igbinedion-osamwonyi-021727269",
+  f4_in: "https://www.linkedin.com/in/matteo-betr%C3%B2-a2781630a"
 };
 
 (() => {
