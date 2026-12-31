@@ -1,6 +1,13 @@
 # Sito — aggiornamento del 31 dicembre 2026
 
-## Ultime modifiche (v4.41.1, 31 dicembre)
+## Ultime modifiche (v4.41.2, 31 dicembre)
+- **«Writing strategies»** e il Markdown delle strategie in codice: come avere un ordine d'ingresso e uno d'uscita per operazione. Nel dimensionamento di default le posizioni aperte si ritoccano quando entra un altro simbolo; chi fa operazioni separate dichiara la misura (`target_weight` con `strategy_mix_mode: explicit`).
+- **Lo zip delle guide dell'agente** contiene lo stesso file. La User guide e le altre guide non cambiano, il controllo del codice neppure.
+- **Prove** (in locale): documenti 15, controllo del codice 56, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica. Niente sul database; non dipende dalla versione dell'app.
+- File: `public/docs/lyra-guide-strategies.pdf`, `public/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md`, `public/docs/lyra-agent-guides.zip`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.1, 31 dicembre)
 - **«Writing strategies»** (92 pagine) e i Markdown delle strategie, in codice e a blocchi: quanta storia resta fuori dai risultati di un backtest, quando una strategia può dichiarare un valore suo (`history_left_out`) e quando no; le etichette della scheda in Run backtest, con «Machine learning».
 - **Lo zip delle guide dell'agente** contiene gli stessi file. La User guide e le altre guide non cambiano.
 - **Il controllo del codice che va nel marketplace** è già quello dell'app di oggi: accetta una strategia che dichiara `history_left_out`, in codice e a blocchi.

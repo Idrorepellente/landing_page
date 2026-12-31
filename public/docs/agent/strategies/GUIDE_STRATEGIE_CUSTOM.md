@@ -392,9 +392,11 @@ class MyStrategyImpl(BaseAtomicStrategy):
 | `leg_id` | two legs on the same symbol that do not net (a hedge) | always |
 
 **`strength` is not a weight.** Passing `strength=0.45` thinking "45% of the
-capital" squashes the sizing by about 2x on top of the cap. If you want to
-express a relative tilt between the legs, use values normalised to the maximum
-(SPY 1.0, IEF 0.7, GLD 0.45), not portfolio fractions.
+capital" squashes the sizing by about 2x on top of the cap (see Caveat 1).
+
+**An open trade can be resized** by the default mode when another symbol enters
+or leaves. For one order in and one out, set `target_weight` on every signal and
+`allocator_overrides={"strategy_mix_mode": "explicit"}` in the DESCRIPTOR.
 
 #### If your logic produces a WEIGHT VECTOR
 
@@ -430,6 +432,13 @@ In that mode the allocator **takes the vector as given**: no vol-targeting,
 because whoever declares the weights has already decided how much to risk.
 Only the three caps (`max_position_weight`, `max_asset_class_gross`,
 `max_gross_leverage`) and the risk manager stay in force.
+
+A position without a new signal keeps the size it has, whatever enters or
+leaves around it. So the mode also suits **separate trades**, each with its own
+stop and target: an intraday breakout on many symbols, for example, gives every
+trade the same share (`target_weight=1 / len(symbols)`) and sends one order in
+and one order out. In the default mode the open trades would be realigned every
+time another symbol enters, with more orders and more costs.
 
 Three things to know before using it:
 
@@ -1683,7 +1692,9 @@ Three guarantees, for any degree:
   opened by earlier signals. Silence on a symbol means "I hold", as always;
   when the composition changes a held position is realigned only if the new
   weight differs from the current one by more than 25% relative
-  (`held_rebalance_band` in the YAML);
+  (`held_rebalance_band` in the YAML). Each realignment is an order: separate
+  trades that must keep their size declare it (`strategy_mix_mode: explicit`,
+  above);
 - **the sizes you declare stay yours**: with `target_vol` the position does not
   exceed `target_vol / vol`, and if you ask for a fixed weight you get it
   exactly.

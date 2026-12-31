@@ -16,7 +16,7 @@
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 1177231
+      "byte": 1179010
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3214,
-      "sha256": "013c5b09c3105a6a0e61e85ccbc5132d35ea7fdaf9dd74985ee00da1ce7810fb",
-      "byte": 149529
+      "righe": 3225,
+      "sha256": "714db4e2a5d1bfa91b1c612055d3eda142642d074e91300d5ef01d1a388cff9b",
+      "byte": 150214
     },
     {
       "chiave": "strategy_blueprint",
@@ -146,6 +146,6 @@
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 97325
+    "byte": 97577
   }
 }
