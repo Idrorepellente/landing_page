@@ -278,11 +278,24 @@ the dashboard they are mandatory.
 | `extra_timeframes` | list[str] | `[]` | Other timeframes whose OHLCV the runner attaches as `self.timeframes[tf][symbol]` |
 | `min_lookback_days` | int | 252 | Minimum warm-up days |
 | `author` | str | `""` | For ownership/credits |
-| `tags` | list[str] | `[]` | Free tags (shown in the UI) |
+| `tags` | list[str] | `[]` | Free tags. `"machine-learning"` and `"orderflow"` also set the [label of the card](#the-labels-of-the-card) |
 | `enabled` | bool | True | Disable without removing |
 | `exit_policy_type` | str | `"signal_only"` | The exit policy type. See the [Exit Policy](#exit-policy-tpsl) section. |
 | `allocator_overrides` | dict | `{}` | Allocator overrides for THIS strategy only. See the [Allocator and sizing](#allocator-and-sizing) section. Essential for CONCENTRATED strategies (few assets). |
 | `signal_overlap` | float \| None | `None` | How much the signals on different assets are THE SAME IDEA (1.0) or INDEPENDENT information (close to 0). The `correlation` sizing uses it; `None` = the walk-forward estimates it. See [Correlations between the strategy's assets](#correlations-between-the-strategys-assets). |
+| `history_left_out` | float \| None | `None` | The share of the history left out of the results: `0.10` is 10%, `None` the general value (Settings › Config › Backtest). A low one ONLY when nothing was chosen by looking at the data. See [Which part of the history counts](#which-part-of-the-history-counts-history_left_out). |
+
+#### The labels of the card
+
+«Run backtest» and the Live page show what kind of
+strategy it is, and show every kind that applies: *Approach* (`bypass=True`),
+*Genetic* (born in Genetics), *Machine learning* (it imports LightGBM or a model
+of scikit-learn), *Order flow* (it reads the footprint or the real order book),
+*Default* when it is none of these. They are read from the code: declare
+`tags=["machine-learning"]` only when the code cannot show it, for example a
+model written by hand with numpy. *Machine learning* is only a label: it changes
+neither the backtest nor the live. *Order flow* is more than a label: live, the
+strategy needs a data feed.
 
 ### Enum StrategyCategory
 
@@ -2273,6 +2286,54 @@ The real test is the walk-forward. With `backtest_script` and
 The legacy strategies keep their own scripts in `tests/walk_forward_<name>.py`
 (see [Self-contained pattern](#self-contained-pattern-for-dashboard-integration)).
 
+### Which part of the history counts: `history_left_out`
+
+The backtest does not judge a strategy on its whole history: the first part
+stays out of the results, and out of the trades and drawings of the View.
+**Nothing is trained on it.** It is the margin for rules and parameters chosen
+by looking at the data, which would look better there than they are.
+
+A strategy that says nothing gets the general share, in Settings › Config ›
+Backtest (50% unless the user changed it). A strategy can declare its own, from
+`0` to `0.9`, and it wins over the general one:
+
+```python
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+    history_left_out=0.10,     # the results start after the first 10% of the history
+)
+```
+
+| Where the rules and the parameters come from | What to declare |
+|---|---|
+| From outside these data: the user's own rule, a book, a paper. Fixed before the first backtest and not changed since | a low value, `0` to `0.10` |
+| Chosen on a stretch of the data that you know | at least that stretch: tuned on 2010-2020 of a history that ends in 2025 → `0.70` |
+| Chosen by running backtests and keeping what worked, or you do not know | nothing: the general share |
+
+What it is **not**:
+
+- **Not a way to improve the results.** Never lower it to get more trades or a
+  better Sharpe. As soon as a rule or a parameter changes *because of a
+  backtest*, the first row no longer applies: remove the value.
+- **Not to be changed between two versions you compare**: they would be judged
+  on different periods, and their metrics do not compare.
+- **Not the training of a model.** A machine learning strategy trains on the
+  windows its own code decides, and must read only the past, whatever this value
+  is. It has nothing to do with the retraining in live either.
+
+Good to know:
+
+- the first 300 bars (`data.warmup_days`) stay out in any case, even with `0`:
+  the indicators warm up on them and the engine does not trade. If the strategy
+  needs more history than that before its first trade, leave out at least that
+  much, or its results start flat;
+- with `bypass=True` it is not used: there are no folds. A genetic strategy does
+  not need it: it stays out of the market before the first date of its schedule;
+- the log of the backtest says how much was left out, who decided it (the
+  strategy or the general value) and from when the results start. The JSON of the
+  results keeps it in `config.history_left_out`;
+- a strategy built with blocks declares it in the `settings` of its graph.
+
 ---
 
 ## Drawing on the chart: `core.chart`
@@ -2469,7 +2530,7 @@ carry a copy of their indicators instead (`gp_primitives.py`).
 
 - Lookback windows: use multiples of 21 (1 trading month) or 252 (1 year)
 - Thresholds: choose "natural" numbers (0.05, 0.10, not 0.073)
-- If you must tune, **run a walk-forward cross-validation inside the train fold**
+- If you must tune, do it **only on the part of the history left out of the results**, with a cross-validation inside it, and declare how much that is: [`history_left_out`](#which-part-of-the-history-counts-history_left_out)
 - Always document the STRUCTURAL rationale of the parameters
 
 ### Computational performance

@@ -11,12 +11,12 @@
       "titolo": "Writing strategies",
       "etichetta": "Strategie",
       "descrizione": "Il contratto, il descrittore, l'allocatore, le uscite e il live; e le strategie disegnate come grafo di nodi.",
-      "pagine": 91,
+      "pagine": 92,
       "fonti": [
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 1168572
+      "byte": 1177231
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3153,
-      "sha256": "3f27ef86498433e330fcca225cca630b8d884f54c9a3c61f5898b254eeac76ff",
-      "byte": 145787
+      "righe": 3214,
+      "sha256": "013c5b09c3105a6a0e61e85ccbc5132d35ea7fdaf9dd74985ee00da1ce7810fb",
+      "byte": 149529
     },
     {
       "chiave": "strategy_blueprint",
@@ -69,9 +69,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_BLUEPRINT.md",
       "uso": "disegnare una strategia come grafo di nodi (blueprint)",
       "usoEn": "drawing a strategy as a node graph (blueprint)",
-      "righe": 370,
-      "sha256": "b4e21fe6a1072157b9e408748ef1eb63ee52981daf80a68b7a7c55f9db952dad",
-      "byte": 16429
+      "righe": 367,
+      "sha256": "64417aaf6d1d1cd8f2d6ddd660f03bd75ff004c662660ce8db4022be7db1967d",
+      "byte": 16546
     },
     {
       "chiave": "weights",
@@ -146,6 +146,6 @@
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 95885
+    "byte": 97325
   }
 }

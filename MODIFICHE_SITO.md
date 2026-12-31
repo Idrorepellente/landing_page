@@ -1,6 +1,14 @@
-# Sito — aggiornamento del 27 dicembre 2026
+# Sito — aggiornamento del 31 dicembre 2026
 
-## Ultime modifiche (v4.41, 27 dicembre)
+## Ultime modifiche (v4.41.1, 31 dicembre)
+- **«Writing strategies»** (92 pagine) e i Markdown delle strategie, in codice e a blocchi: quanta storia resta fuori dai risultati di un backtest, quando una strategia può dichiarare un valore suo (`history_left_out`) e quando no; le etichette della scheda in Run backtest, con «Machine learning».
+- **Lo zip delle guide dell'agente** contiene gli stessi file. La User guide e le altre guide non cambiano.
+- **Il controllo del codice che va nel marketplace** è già quello dell'app di oggi: accetta una strategia che dichiara `history_left_out`, in codice e a blocchi.
+- **Prove** (in locale): documenti 15, controllo del codice 56, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica insieme alla versione dell'app che conosce `history_left_out`: con una precedente una strategia che lo dichiara non si carica. Niente sul database.
+- File: `public/docs/lyra-guide-strategies.pdf`, `public/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md` e `GUIDE_STRATEGIE_BLUEPRINT.md`, `public/docs/lyra-agent-guides.zip`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41, 27 dicembre)
 - **Pagina Documentazione**: la User guide spiega i data feed aggiunti dall'utente (come si descrive un sito, scaricarne i dati, seguirli nella View, usarli nel live), che cosa succede chiudendo Lyra con un runner acceso, la scelta della società giusta su MetaTrader 5, i cicli di una strategia, il primo backtest senza dati. Le schermate cambiate sono rifatte.
 - **«Writing strategies»** e i Markdown di strategie, indicatori e categorie di dati: l'order flow, nei backtest e nel live, può arrivare anche da un feed dell'utente.
 - **Il controllo del codice che va nel marketplace** (`src/lib/analisiCodice.generated.ts`): la stessa versione dell'app di oggi. Le regole non cambiano.

@@ -29,10 +29,9 @@ comes from the graph: editing it by hand is lost at the next save.
 One of the things a blueprint does not do is **sizing**. The terminal blocks
 emit buy/sell pulses, not weights: the compiled strategy always issues
 `strength=1.0` (or `0.0` to close) and leaves the capital allocation to the
-allocator. There is no `target_weight` here and there is no reason to look
-for one — a graph of boolean conditions has no weight vector. If you need to
-decide the weights yourself (a cross-sectional optimiser), that is written in
-code: see `strategies/GUIDE_STRATEGIE_CUSTOM.md`.
+allocator. There is no `target_weight` here. If you need to decide the weights
+yourself (a cross-sectional optimiser), that is written in code: see
+`strategies/GUIDE_STRATEGIE_CUSTOM.md`.
 
 ---
 
@@ -76,6 +75,7 @@ runs on daily bars (D1) of single stocks (`equity_stock`).
 |-------------|--------------------|---------|
 | `timeframe` | `"D1"`             | the bars the strategy decides on: `D1`, `H4`, `H1`, `M30`, `M15`, `M5`, `M1`, and below one minute `S30`, `S15`, `S5`, `S1`. Periods count bars of this timeframe: `sma(period=20)` on H1 is 20 hours, on S5 it is 100 seconds. Below one minute only the symbols with second bars in the data (recorded in real time) trade, and the decision and the order must fit inside the bar; `data_mms` needs 5 minutes or more. |
 | `markets`   | `["equity_stock"]` | the markets it trades: ids of the tradable categories (`equity_stock`, `equity_etf`, `fx_spot`, `crypto`, ... and those the user created on the Data page). The catalogue in your prompt lists them. |
+| `history_left_out` | the general value | optional, `0`-`0.9`: the share of the history left out of the results (the general one is in Settings › Config › Backtest). A low one (`0.10`) only for a rule that comes from outside the data, never to improve the results: remove it if a backtest makes you change the graph. |
 
 ```json
 "settings": {"timeframe": "H1", "markets": ["fx_spot"]}
@@ -150,10 +150,6 @@ During a backtest the engine gives the strategy the whole bar, not just the
 close. A graph that compares the `close` with the highest of the last 20 bars
 is legitimate, and reads real highs.
 
-A note for those writing code instead of blocks: the same data lives on
-`ind.open`, `ind.high`, `ind.low`, `ind.volume`, or all together with
-`ind.ohlcv()`.
-
 ---
 
 ## Alternative format: one line per element
@@ -188,7 +184,8 @@ Three rules:
   are no parameters;
 - `edge <from> -> <to>.<port>` — with ` not` at the end to take the negative
   branch of a comparison;
-- `set timeframe = H1` and `set markets = fx_spot, crypto` — the settings.
+- `set timeframe = H1`, `set markets = fx_spot, crypto` and, if needed,
+  `set history_left_out = 0.10` — the settings.
 
 Empty lines and lines starting with `#` are ignored. If a line is wrong,
 **only that line** is discarded, and you are told which one: you do not lose
