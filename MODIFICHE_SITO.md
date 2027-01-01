@@ -1,6 +1,36 @@
-# Sito — aggiornamento del 31 dicembre 2026
+# Sito — aggiornamento del 1° gennaio 2027
 
-## Ultime modifiche (v4.41.2, 31 dicembre)
+## Ultime modifiche (v4.41.6, 1° gennaio 2027)
+- **La User guide** (171 pagine, erano 156) racconta l'app di oggi, fino all'aggiornamento 104. Due capitoli nuovi: «View», prima una parte di Streams, con i disegni e le loro impostazioni, il Volume Profile, gli allarmi sui prezzi, la compravendita a mano sul conto demo o con MetaTrader 5, gli indicatori che leggono le categorie di dati e i disegni a un posto fisso; e «Notes», i fogli di appunti. Nei capitoli di prima: quale parte della storia conta in un backtest, le etichette delle strategie, la leva e gli orari dei mercati nel live, le sezioni di Config, gli aggiornamenti che si installano all'avvio. 101 schermate, 11 nuove e 90 rifatte.
+- **Le altre guide**, i Markdown, lo zip dell'agente e il controllo del codice non cambiano rispetto alla v4.41.5.
+- **Prove** (in locale): documenti 15, controllo del codice 63, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica **prima** di aggiornare l'app, per il controllo del codice della v4.41.5. Niente sul database. Lo zip contiene anche la v4.41.3, la v4.41.4 e la v4.41.5.
+- File: `public/docs/lyra-user-guide.pdf`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.5, 31 dicembre)
+- **La guida degli indicatori** (Markdown, 357 righe): un indicatore legge le categorie di dati (`data_series`, `data_rows`), dice ogni quanto aggiornarle in tempo reale (`refresh`) e disegna a un posto fisso del grafico (`table`, `profile`, `bar_chart`, `volume_profile`), con due esempi interi: il profilo dei volumi sulla destra e il gamma delle opzioni per strike.
+- **La guida delle categorie di dati** (Markdown, 501 righe): la sezione «Real time», con `FASTEST` (quanto spesso si può chiedere a una fonte) e le istantanee, come una catena di opzioni.
+- **Il controllo del codice che va nel marketplace** è quello dell'app con l'aggiornamento 104 (regole versione 6). Corretto un rifiuto sbagliato: una strategia che legge un file di una categoria condivisa con `file="VIX"` ora si pubblica.
+- **Lo zip delle guide dell'agente** contiene le due guide nuove. La User guide e le guide in PDF non cambiano rispetto alla v4.41.4.
+- **Prove** (in locale): documenti 15, controllo del codice 63 (sette nuove: le categorie condivise, gli indicatori con i disegni fissi, le fonti con `FASTEST`), `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica **prima** di aggiornare l'app: col sito di prima una strategia che l'app nuova accetta potrebbe essere rifiutata alla pubblicazione. Niente sul database. Lo zip contiene anche la v4.41.3 e la v4.41.4.
+- File: `public/docs/agent/indicators/INDICATOR_TEMPLATE.md`, `public/docs/agent/DATA_SOURCE_TEMPLATE.md`, `public/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md` e `GUIDE_STRATEGIE_BLUEPRINT.md`, `public/docs/lyra-agent-guides.zip`, `public/docs/lyra-guide-strategies.pdf`, `src/content/documenti.json`, `src/lib/analisiCodice.generated.ts`, `prove/prova-verifica-codice.mjs`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.4, 31 dicembre)
+- **«Writing strategies»** (93 pagine) e i Markdown delle strategie, in codice e a blocchi: quante barre passano prima della prima operazione di un backtest. Una strategia lo dichiara con `warmup_bars`, zero se le sue regole non leggono la storia; prima erano 300 per tutte. Gli esempi interi lo hanno.
+- **Lo zip delle guide dell'agente** contiene gli stessi file. La User guide e le altre guide non cambiano, il controllo del codice neppure.
+- **Prove** (in locale): documenti 15, controllo del codice 56, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica insieme alla versione dell'app che conosce `warmup_bars` (aggiornamento 102): con una precedente una strategia che lo dichiara non si carica. Niente sul database. Lo zip contiene anche la v4.41.3.
+- File: `public/docs/lyra-guide-strategies.pdf`, `public/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md` e `GUIDE_STRATEGIE_BLUEPRINT.md`, `public/docs/lyra-agent-guides.zip`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.3, 31 dicembre)
+- **Un errore corretto in «Writing strategies»** e nel Markdown delle strategie in codice: `min_lookback_days`, la storia che il runner del live chiede, conta giorni a qualunque timeframe. La guida diceva barre, e l'esempio a 5 minuti ne chiedeva 300: ora 2 giorni.
+- **Lo zip delle guide dell'agente** contiene lo stesso file. Le altre guide non cambiano, il controllo del codice neppure.
+- **Prove** (in locale): documenti 15, controllo del codice 56, `npm run lint` senza errori, `npm run build` riuscito.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica. Niente sul database; non dipende dalla versione dell'app.
+- File: `public/docs/lyra-guide-strategies.pdf`, `public/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md`, `public/docs/lyra-agent-guides.zip`, `src/content/documenti.json`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.2, 31 dicembre)
 - **«Writing strategies»** e il Markdown delle strategie in codice: come avere un ordine d'ingresso e uno d'uscita per operazione. Nel dimensionamento di default le posizioni aperte si ritoccano quando entra un altro simbolo; chi fa operazioni separate dichiara la misura (`target_weight` con `strategy_mix_mode: explicit`).
 - **Lo zip delle guide dell'agente** contiene lo stesso file. La User guide e le altre guide non cambiano, il controllo del codice neppure.
 - **Prove** (in locale): documenti 15, controllo del codice 56, `npm run lint` senza errori, `npm run build` riuscito.

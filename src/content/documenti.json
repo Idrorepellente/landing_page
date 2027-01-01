@@ -2,8 +2,8 @@
   "guidaUtente": {
     "file": "/docs/lyra-user-guide.pdf",
     "titolo": "User guide",
-    "pagine": 156,
-    "byte": 14162440
+    "pagine": 171,
+    "byte": 15237073
   },
   "guide": [
     {
@@ -11,12 +11,12 @@
       "titolo": "Writing strategies",
       "etichetta": "Strategie",
       "descrizione": "Il contratto, il descrittore, l'allocatore, le uscite e il live; e le strategie disegnate come grafo di nodi.",
-      "pagine": 92,
+      "pagine": 93,
       "fonti": [
         "strategies/GUIDE_STRATEGIE_CUSTOM.md",
         "strategies/GUIDE_STRATEGIE_BLUEPRINT.md"
       ],
-      "byte": 1179010
+      "byte": 1186478
     },
     {
       "file": "/docs/lyra-guide-overlays.pdf",
@@ -59,9 +59,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_CUSTOM.md",
       "uso": "scrivere una strategia in Python",
       "usoEn": "writing a strategy in code",
-      "righe": 3225,
-      "sha256": "714db4e2a5d1bfa91b1c612055d3eda142642d074e91300d5ef01d1a388cff9b",
-      "byte": 150214
+      "righe": 3260,
+      "sha256": "4e2abf50592de6abc66bda50fe71eebc0eef194ae3f808d57f79d718fdd4ce68",
+      "byte": 152526
     },
     {
       "chiave": "strategy_blueprint",
@@ -69,9 +69,9 @@
       "file": "/docs/agent/strategies/GUIDE_STRATEGIE_BLUEPRINT.md",
       "uso": "disegnare una strategia come grafo di nodi (blueprint)",
       "usoEn": "drawing a strategy as a node graph (blueprint)",
-      "righe": 367,
-      "sha256": "64417aaf6d1d1cd8f2d6ddd660f03bd75ff004c662660ce8db4022be7db1967d",
-      "byte": 16546
+      "righe": 368,
+      "sha256": "bda6c75df0faa5858a95036a955e79ffa15a1d459b3e1354d630ea8985b9a1a2",
+      "byte": 16557
     },
     {
       "chiave": "weights",
@@ -109,9 +109,9 @@
       "file": "/docs/agent/indicators/INDICATOR_TEMPLATE.md",
       "uso": "scrivere un indicatore del grafico",
       "usoEn": "writing a chart indicator",
-      "righe": 224,
-      "sha256": "5c96ddf8392499da88bb24de5a5fee26c5e7a192163f445c1ae16fe20e2791a8",
-      "byte": 12686
+      "righe": 357,
+      "sha256": "b2d979467ce0544978460490a4a3e165ac4e844e6e31e208446696e2f61ff5c4",
+      "byte": 20435
     },
     {
       "chiave": "regime",
@@ -139,13 +139,13 @@
       "file": "/docs/agent/DATA_SOURCE_TEMPLATE.md",
       "uso": "creare una categoria di dati con la fonte che la scarica",
       "usoEn": "creating a data category with the source that downloads it",
-      "righe": 443,
-      "sha256": "6b0874a14e7494146ea92f7051686133db5007f064e54309600c1e5973d6e48a",
-      "byte": 20831
+      "righe": 501,
+      "sha256": "fe49b5e325e883eedbc4081b6ace59a16c80230e7b9ac3a87983399407b89469",
+      "byte": 23810
     }
   ],
   "pacchettoAgente": {
     "file": "/docs/lyra-agent-guides.zip",
-    "byte": 97577
+    "byte": 102426
   }
 }

@@ -58,10 +58,9 @@ __all__ = ["MyStrategyImpl", "DESCRIPTOR"]
 > **WARNING — mandatory engine contract**: the signature of
 > `generate_signals` is EXACTLY
 > `generate_signals(self, t_decision, t_execution, indicators_by_symbol, portfolio) -> list[Signal]`
-> (the engine calls it by keyword: other parameter names blow up with
-> `TypeError: missing arguments 'date' and 'data'`). The `style` and
-> `allowed_asset_classes` properties and the `reset()` method remain mandatory.
-> ALWAYS copy the skeleton below, imports included.
+> (the engine calls it by keyword: other parameter names are a `TypeError`).
+> The `style` and `allowed_asset_classes` properties and the `reset()` method
+> are mandatory too. ALWAYS copy the skeleton below, imports included.
 
 ```python
 """Implementation of the strategy (real engine contract)."""
@@ -138,6 +137,7 @@ DESCRIPTOR = StrategyDescriptor(
     factory=lambda params: MyStrategyImpl(**params),
     default_params={"lookback": 20, "threshold": 0.05},
     required_indicators=[],   # no indicator from the shared pool
+    warmup_bars=21,           # the bars the rules read before the first trade; 0 if none
     author="Your Name",
     tags=["trend", "lookback"],
     # Exit policy: signal_only (the default) means "it closes at the next
@@ -276,14 +276,15 @@ the dashboard they are mandatory.
 | `included_instruments` | list[str] | `[]` | If not empty, a WHITELIST (overrides the universe) |
 | `required_indicators` | list[str] | `[]` | Names from the indicator pool; informative: see [Shared indicators](#shared-indicators) |
 | `extra_timeframes` | list[str] | `[]` | Other timeframes whose OHLCV the runner attaches as `self.timeframes[tf][symbol]` |
-| `min_lookback_days` | int | 252 | Minimum warm-up days |
+| `min_lookback_days` | int | 252 | Live history, in DAYS at any timeframe |
+| `warmup_bars` | int \| None | `None` | Bars the rules read before the first trade of a backtest, `0` if none; `None` = 300. See [How many bars before the first trade](#how-many-bars-before-the-first-trade-warmup_bars) |
 | `author` | str | `""` | For ownership/credits |
 | `tags` | list[str] | `[]` | Free tags. `"machine-learning"` and `"orderflow"` also set the [label of the card](#the-labels-of-the-card) |
 | `enabled` | bool | True | Disable without removing |
 | `exit_policy_type` | str | `"signal_only"` | The exit policy type. See the [Exit Policy](#exit-policy-tpsl) section. |
 | `allocator_overrides` | dict | `{}` | Allocator overrides for THIS strategy only. See the [Allocator and sizing](#allocator-and-sizing) section. Essential for CONCENTRATED strategies (few assets). |
-| `signal_overlap` | float \| None | `None` | How much the signals on different assets are THE SAME IDEA (1.0) or INDEPENDENT information (close to 0). The `correlation` sizing uses it; `None` = the walk-forward estimates it. See [Correlations between the strategy's assets](#correlations-between-the-strategys-assets). |
-| `history_left_out` | float \| None | `None` | The share of the history left out of the results: `0.10` is 10%, `None` the general value (Settings › Config › Backtest). A low one ONLY when nothing was chosen by looking at the data. See [Which part of the history counts](#which-part-of-the-history-counts-history_left_out). |
+| `signal_overlap` | float \| None | `None` | How much the signals on different assets are the same idea (`1.0`) or independent (close to `0`), for the `correlation` sizing; `None` = the walk-forward estimates it. See [Correlations between the strategy's assets](#correlations-between-the-strategys-assets). |
+| `history_left_out` | float \| None | `None` | The share of the history left out of the results: `0.10` is 10%, `None` the general value. A low one ONLY when nothing was chosen by looking at the data. See [Which part of the history counts](#which-part-of-the-history-counts-history_left_out). |
 
 #### The labels of the card
 
@@ -995,18 +996,9 @@ DESCRIPTOR = StrategyDescriptor(
 )
 ```
 
-`list_available_strategies()` lists only the strategies whose descriptor
-declares the script: it is how the system tells a runnable strategy from a
-support library. Without that field the strategy is still discovered by the
-registry — it appears in the startup logs with `[OK]` — but it is not in the
-list of backtests, and that is easy to misread.
-
-Quick check:
-
-```
-python -c "from execution.backtest_runner import list_available_strategies; \
-           print('my_strategy' in list_available_strategies())"
-```
+The list holds only the strategies whose descriptor declares the script: it is
+how the system tells a runnable strategy from a support library. The registry
+discovers the others too, and the startup logs say `[OK]`: easy to misread.
 
 ## The backtest runs but the stream does not appear in «Streams»
 
@@ -1403,7 +1395,8 @@ DESCRIPTOR = StrategyDescriptor(
     factory=lambda params: LondonBreakout(**{
         k: v for k, v in params.items() if not k.startswith("exit_")}),
     default_params={"open_hour": 7, "close_hour": 16, "atr_mult": 1.0},
-    min_lookback_days=300,                                  # bars of the timeframe
+    min_lookback_days=2,                                    # DAYS, at any timeframe
+    warmup_bars=14,                                         # the ATR; the night is of the same day
     backtest_script="strategies/london_breakout/run_backtest.py",
     output_path_pattern="output/strategies/wf_london_breakout_oos_equity*.parquet",
     stream_category="intraday",
@@ -1414,8 +1407,12 @@ What changes from a daily strategy:
 
 - **Windows are bars of your timeframe.** `ind.atr` is the ATR of 14 M5 bars and
   an EMA(200) covers 200 × 5 minutes. A day is 288 M5 bars on currencies (24
-  hours) and 78 on US stocks (regular hours only). `min_lookback_days` counts
-  bars too: it is the history the live runner asks for.
+  hours) and 78 on US stocks (regular hours only).
+- **`min_lookback_days` counts days, not bars**, at every timeframe. It is the
+  history the live runner asks for, 30 days at least; the backtest does not read
+  it. The default of 252 days means 19,656 M5 bars for every US stock and 72,576
+  for every currency, recomputed at each new bar: declare the days your
+  indicators need (one is enough for an EMA(200) on M5 currencies).
 - **Times are UTC, without a time zone**, and a bar carries the time it starts.
   New York opens at 14:30 UTC in winter and at 13:30 in summer: for a window in
   local time convert the instant instead of writing the hour in the code.
@@ -2214,6 +2211,7 @@ DESCRIPTOR = StrategyDescriptor(
     },
     exit_policy_type="atr",
     min_lookback_days=50,
+    warmup_bars=14,             # the ATR of the exits, longer than the RSI(2)
     tags=["mean-reversion", "rsi", "atr-exit"],
 )
 ```
@@ -2334,16 +2332,52 @@ What it is **not**:
 
 Good to know:
 
-- the first 300 bars (`data.warmup_days`) stay out in any case, even with `0`:
-  the indicators warm up on them and the engine does not trade. If the strategy
-  needs more history than that before its first trade, leave out at least that
-  much, or its results start flat;
+- the bars before the first trade stay out in any case, even with `0`: how many
+  they are is in the next section;
 - with `bypass=True` it is not used: there are no folds. A genetic strategy does
   not need it: it stays out of the market before the first date of its schedule;
 - the log of the backtest says how much was left out, who decided it (the
   strategy or the general value) and from when the results start. The JSON of the
   results keeps it in `config.history_left_out`;
 - a strategy built with blocks declares it in the `settings` of its graph.
+
+### How many bars before the first trade: `warmup_bars`
+
+An average over 100 bars does not exist before the hundredth. Until its rules
+have the history they read, a strategy cannot decide, and the backtest does not
+trade. How long that takes depends on the rules: declare it.
+
+```python
+DESCRIPTOR = StrategyDescriptor(
+    # ... standard fields ...
+    warmup_bars=100,     # the longest window the rules read: an SMA(100)
+)
+```
+
+| What the rules read | What to declare |
+|---|---|
+| Nothing before the day they trade: a time range, the high of the first hour | `0`: the backtest starts from the first bar |
+| Averages and indicators of the last bars | the longest: SMA(20) and SMA(100) → `100`. Two in a chain add up: an SMA(20) of an RSI(14) → `34`. An EMA settles in about three times its span |
+| The ATR of a stop, a volume profile | their window too, when it is the longest |
+| Days, or a slower timeframe, in an intraday strategy | the same stretch in its own bars: the high of the last 5 days on M5 is 5 × 288 bars on currencies, 5 × 78 on US stocks |
+| You do not know | nothing: the general value, 300 bars (`data.warmup_days`) |
+
+Good to know:
+
+- **the sizing can need more than the rules.** Every mode except `explicit`
+  measures the volatility of the last 60 bars, so the backtest waits 61 bars at
+  least, whatever you declare;
+- a number that is too low gives no error: the first values are `NaN`, or
+  computed on a few bars. Skip a symbol while its window is not full, as in
+  `if len(close) < 100: continue`;
+- like `history_left_out`, it moves the start of the results: keep it the same
+  between two versions you compare;
+- the live does not read it: it loads `min_lookback_days` of history before the
+  first decision;
+- the log of the backtest says how many bars had no trades and why. The JSON of
+  the results keeps them in `config.warmup_bars`;
+- with `bypass=True` it is not used, and for a strategy built with blocks it is
+  computed from the graph.
 
 ---
 
@@ -2939,15 +2973,16 @@ walk-forward measured (details in `ARCHITETTURA.md`, section 7.2).
 
 **The bars it gets.** The runner asks the broker for the bars of the
 strategy's universe at its `timeframe` (and at each of its
-`extra_timeframes`): as many as `min_lookback_days` at that timeframe, plus the
+`extra_timeframes`): the last `min_lookback_days` days (30 at least), plus the
 stretch it replays to rebuild the state, plus a margin. Whatever the broker
 lacks — a symbol it does not quote, history it does not go back to — comes
 from the backtest repository and from the providers (Yahoo Finance,
 Dukascopy, Polygon), checked against the broker's bars where they overlap.
 Only closed bars reach the strategy. So:
 
-- declare in `min_lookback_days` the history your indicators really need: it
-  is what the runner asks for, at your timeframe;
+- declare in `min_lookback_days` the DAYS of history your indicators really
+  need: the runner asks for all the bars of those days, and on M5 a year is tens
+  of thousands of them;
 - a strategy that needs another market's series (a driver, an index) should
   have it in its universe or read it through `prepare_extra_data`: the runner
   only fetches what is declared.

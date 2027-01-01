@@ -75,14 +75,15 @@ runs on daily bars (D1) of single stocks (`equity_stock`).
 |-------------|--------------------|---------|
 | `timeframe` | `"D1"`             | the bars the strategy decides on: `D1`, `H4`, `H1`, `M30`, `M15`, `M5`, `M1`, and below one minute `S30`, `S15`, `S5`, `S1`. Periods count bars of this timeframe: `sma(period=20)` on H1 is 20 hours, on S5 it is 100 seconds. Below one minute only the symbols with second bars in the data (recorded in real time) trade, and the decision and the order must fit inside the bar; `data_mms` needs 5 minutes or more. |
 | `markets`   | `["equity_stock"]` | the markets it trades: ids of the tradable categories (`equity_stock`, `equity_etf`, `fx_spot`, `crypto`, ... and those the user created on the Data page). The catalogue in your prompt lists them. |
-| `history_left_out` | the general value | optional, `0`-`0.9`: the share of the history left out of the results (the general one is in Settings › Config › Backtest). A low one (`0.10`) only for a rule that comes from outside the data, never to improve the results: remove it if a backtest makes you change the graph. |
+| `history_left_out` | the general value | optional, `0`-`0.9`: the share of the history left out of the results. A low one (`0.10`) only for a rule from outside the data, never to improve the results: remove it if a backtest makes you change the graph. |
 
 ```json
 "settings": {"timeframe": "H1", "markets": ["fx_spot"]}
 ```
 
 The strategy trades only the symbols of its markets, and the backtest loads
-their bars at its timeframe (from the Data page). The settings are kept with
+their bars at its timeframe (from the Data page). The bars to wait before the
+first trade come from the indicators of the graph. The settings are kept with
 the graph and reopen with it.
 
 ### `nodes`

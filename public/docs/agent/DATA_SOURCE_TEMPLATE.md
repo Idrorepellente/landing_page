@@ -73,7 +73,10 @@ A category is two things together: the **folder** `data/<category>/`, with its
 - **Reading it**: a strategy declares it (`required_external_data=["weather"]`)
   and reads it with `core.node_data` (`data_series("weather", ...)`,
   `custom_series(...)`, `custom_rows(...)`): the same code in backtest and
-  live.
+  live. An indicator reads it with `data_series("weather")` (one file per asset)
+  or `data_series("weather/CHICAGO")` (shared), and `data_rows(...)` for the rows
+  themselves: `indicators/INDICATOR_TEMPLATE.md`. A strategy that uses that
+  indicator does not have to declare the category: Lyra finds it.
 
 Studio › Data sources creates both with **+**; the agent creates both with
 `write_artifact` (kind `data_category`, the source in `{"_source.py": "..."}`,
@@ -143,11 +146,65 @@ REQUIRES = ["EXAMPLE_API_KEY"]     # the keys it uses
   off.
 - **Data page, Download history**: downloads the history of every asset
   (below).
+- **View, on a real-time chart**: when an indicator on the chart reads the
+  category, Lyra asks for the new rows of the file it reads, as often as the
+  indicator says (section "Real time").
 
 When and how each update went is in `data/.aggiornamenti.json`, shared by all
 the runners and kept across restarts. The Data page shows it on each card.
 **Stop** on a job of the Data page stops it within a second, even in the middle
 of a file; the rows already appended stay.
+
+## Real time: an indicator that wants fresh rows
+
+An indicator can ask for its data as often as it needs on a real-time chart:
+
+```python
+chain = data_rows("options", latest=True, refresh="5m")     # in the indicator
+```
+
+Every five minutes Lyra calls `fetch` for **that file only**, in the background,
+and appends the rows to `data/options/<ASSET>.parquet`. What the source needs:
+
+```python
+import pandas as pd
+from data.source_api import get, key
+
+DESCRIPTION = "Option chain snapshots"
+HOSTS = ["api.example.com"]
+REQUIRES = ["EXAMPLE_API_KEY"]
+EVERY_DAYS = 1                             # when nobody says how often
+FASTEST = "1m"                             # never ask more often than this
+KEY = ["time", "strike", "type"]           # one row per instant, strike and side
+
+def fetch(name, since, until, *, base_path, log):
+    r = get(f"https://api.example.com/v1/chains/{name}",
+            params={"apikey": key("EXAMPLE_API_KEY")})
+    df = pd.DataFrame(r.json()["options"])
+    df["time"] = pd.Timestamp.now("UTC").tz_localize(None).floor("s")
+    return df[["time", "strike", "type", "gamma", "open_interest"]]
+```
+
+- **`FASTEST`** (`"30s"`, `"1m"`, `"5m"`, `"1h"`...): the shortest interval that
+  makes sense for the provider and its plan. An indicator that asks for less
+  waits. Without it the limit is 5 seconds.
+- **A snapshot** (a chain, an order book, a ranking) has no date of its own: the
+  first column of `KEY` is the moment the values were read. Each call adds a
+  snapshot, so the replay and the backtests see the ones collected so far, each
+  at its moment. There is no past to download: it starts on the day you begin.
+- **A series with times** (`KEY = "index"`): return the rows after `since`. `until`
+  is a **day**: the rows of that day are welcome, whatever their hour. If you cut
+  at `until`, cut at the end of the day:
+  `df[df.index < pd.Timestamp(until) + pd.Timedelta(days=1)]`.
+- **Return only what the indicators need**: the columns and the strikes they use.
+  The file grows by one snapshot at every call.
+- `due()`, if the source has it, still decides whether to ask.
+- When a call fails, the chart keeps the rows it has, the legend of the indicator
+  says why, and Lyra tries again later: after half a minute, then waiting twice as
+  long each time, up to half an hour.
+
+A runner does the same for the strategies that read such an indicator, at its
+`refresh`.
 
 ## Download history
 
@@ -237,6 +294,7 @@ so two runners updating together do not lose rows.
 DESCRIPTION = "My provider"    # shown on the Data page and in the runner log
 REQUIRES = ["MY_API_KEY"]      # keys, set in Settings › Brokers and data keys
 EVERY_DAYS = 1                 # cadence when the strategy declares none
+FASTEST = "1m"                 # optional: never ask more often than this (real time)
 KEY = "index"                  # what identifies a row (see below)
 AFTER_ONLY = True              # time series: only rows after the last date
 FORMAT = "parquet"             # format of a new file: "parquet" or "csv"

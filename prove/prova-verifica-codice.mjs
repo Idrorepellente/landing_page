@@ -156,6 +156,55 @@ DESCRIPTOR = StrategyDescriptor(
 `;
 e = await vc.verificaCodice([{ name: 'strategy.py', code: BLOCCHI }], 'STRATEGY', 'blocchi');
 verifica(e.ok, 'una strategia a blocchi compilata', JSON.stringify(e.problemi));
+// un file di una categoria condivisa si nomina con file="...": un nome della
+// categoria, non un percorso (regole versione 6). Il resto di file= e' vietato
+const CONDIVISA = `import core.node_data as nd
+from core.node_data import custom_rows, custom_series, data_series
+
+
+def vix(df):
+    return custom_series("macro", "value", df, file="VIX")
+
+
+def tassi(df):
+    return data_series("rates", "value", df, file="EUR") + nd.data_series("rates", "value", df, file="USD")
+
+
+def righe():
+    return custom_rows("macro", "value", file="DGS10")
+`;
+e = await vc.verificaCodice([{ name: 'strategy.py', code: CONDIVISA }], 'STRATEGY', 'mia_macro');
+verifica(e.ok, 'una strategia che legge un file di una categoria condivisa (file="VIX")', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'import sys\ndef f(x):\n    print(x, file=sys.stderr)\n' }],
+                            'STRATEGY', 'mia_macro');
+verifica(!e.ok, 'e file= altrove resta vietato', JSON.stringify(e.problemi));
+// un indicatore che legge le categorie e disegna a un posto fisso, da solo e
+// insieme alla strategia che lo usa
+const INDICATORE = `# gamma_by_strike
+vix = data_series("macro/VIX", refresh="1h")
+chain = data_rows("options", latest=True, refresh=param("every", "5m"))
+spot = close.iloc[-1]
+
+if len(chain):
+    size = chain["gamma"] * chain["open_interest"] * 100 * spot ** 2 * 0.01
+    gex = size.where(chain["type"] == "C", -size).groupby(chain["strike"]).sum()
+    profile(gex, title="GEX by strike", side="right", width=0.3, color="#26a69a", negative="#ef5350")
+    table({"Call wall": gex.idxmax(), "Net GEX": gex.sum()}, title="Gamma")
+    bar_chart(gex.index, gex.values, title="GEX")
+vp = volume_profile(200, rows=80)
+profile(vp, title="Volume", side="left")
+plot(vix, "VIX", pane="separate")
+export(vix)
+`;
+e = await vc.verificaCodice([{ name: 'gamma_by_strike.py', code: INDICATORE }], 'INDICATOR', 'gamma_by_strike');
+verifica(e.ok, 'un indicatore che legge le categorie e disegna profili, tabelle e istogrammi', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
+                             { name: 'indicators/gamma_by_strike.py', code: INDICATORE }], 'STRATEGY', 'mia');
+verifica(e.ok, 'lo stesso indicatore dentro la strategia che lo legge', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'gamma_by_strike.py', code: INDICATORE + 'open("x")\n' }], 'INDICATOR', 'gamma_by_strike');
+verifica(e.ok, '«open» in un indicatore e\' la serie delle aperture, non il file', JSON.stringify(e.problemi));
+e = await vc.verificaCodice([{ name: 'gamma_by_strike.py', code: INDICATORE + 'pd.read_csv("x.csv")\n' }], 'INDICATOR', 'gamma_by_strike');
+verifica(!e.ok, 'e un file resta fuori portata', JSON.stringify(e.problemi));
 e = await vc.verificaCodice([{ name: 'strategy.py', code: STRATEGIA.replace('from .regole import soglia', 'soglia = lambda: 1.0') },
                              { name: 'run_backtest.py', code: 'import os\nos.system("x")\n' }], 'STRATEGY', 'mia');
 verifica(e.ok, 'il lanciatore non si analizza: Lyra lo riscrive sempre', JSON.stringify(e.problemi));
@@ -225,6 +274,10 @@ e = await vc.verificaCodice([{ name: 'strategy.py', code: 'X = 1\n' },
                              { name: 'data/meteo/_source.py', code: FONTE },
                              { name: 'data/meteo/category.json', code: '{}' }], 'STRATEGY', 'mia');
 verifica(e.ok, 'una strategia con la categoria che legge, fonte compresa', JSON.stringify(e.problemi));
+// quanto spesso puo' chiederla un indicatore in tempo reale (FASTEST)
+e = await vc.verificaCodice([{ name: '_source.py', code: FONTE.replace('KEY = "index"', 'FASTEST = "1m"\nKEY = ["time", "strike"]') },
+                             { name: 'category.json', code: '{}' }], 'DATA_CATEGORY', 'meteo');
+verifica(e.ok, 'una fonte che dichiara FASTEST', JSON.stringify(e.problemi));
 const FONTI_NO = {
   'requests': FONTE.replace('from data.source_api import get, key', 'import requests'),
   'senza HOSTS': FONTE.replace('HOSTS = ["api.meteo.example"]\n', ''),

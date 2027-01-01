@@ -30,9 +30,16 @@ and `np`. There is no `df` either: the series are used directly by name.
 `shift(s, n)`, `cum(s)`, `nz(s, v=0)`, `sign(s)`, `abs_(s)`, `clip(s, lo, hi)`,
 `correlation(a, b, n)`, `tr()`, `atr(n)`, `rsi(s, n)`, `macd(s, f, sl, sig)`,
 `bbands(s, n, k)`, `crossover(a, b)`, `crossunder(a, b)`, `cross(a, b)`,
-`vwap()`, `rolling_vwap(n)`, plus `np` and `pd` for everything else.
+`vwap()`, `rolling_vwap(n)`, `volume_profile(bars=None, rows=48)` (the volume at
+each price, to draw at a fixed place), plus `np` and `pd` for everything else.
 
-**Drawing** — EXACT signatures (other parameters raise `TypeError`):
+**Data besides the candles**: the order flow (`fp`, `footprint(...)`), the
+liquidity heatmap (`hm`, `heatmap(...)`) and the **data categories** of
+Settings › Data (`data_series(...)`, `data_rows(...)`), each with its own
+section below.
+
+**Drawing along the time axis** — EXACT signatures (other parameters raise
+`TypeError`):
 
 | Function     | Full signature                                                                 |
 |--------------|--------------------------------------------------------------------------------|
@@ -44,6 +51,9 @@ and `np`. There is no `df` either: the series are used directly by name.
 - `pane`: `"overlay"` (on the price chart) or `"separate"` (panel below).
 - `style`: `"line"`, `"area"`, `"histogram"`, `"columns"`.
 - `width`: integer 1–6. Maximum 12 plots per indicator.
+- Tables, side profiles and bar charts stay **at a fixed place** instead of
+  scrolling with the chart: `table`, `profile`, `bar_chart` (section "Drawing at
+  a fixed place").
 - **The matplotlib parameters do not exist**: `linestyle`, `ls`, `linewidth`,
   `lw`, `alpha`, `label`, `figsize`. Using them immediately gives
   `TypeError: _Ctx.hline() got an unexpected keyword argument 'linestyle'`.
@@ -154,6 +164,124 @@ export(fp.at(fp.poc.shift(1)).volume, "at_prev_poc")
 export(fp.by_bar(heavy, "sum"))
 ```
 
+## Data categories: what Lyra knows besides the candles
+
+The categories of Settings › Data › Data categories — the system ones (macro,
+rates, earnings, fundamentals, news...) and those you created — are read by
+name:
+
+```python
+vix   = data_series("macro/VIX", refresh="1h")            # a series on the bars
+sue   = data_series("earnings", "sue")                    # the file of the asset on the chart
+chain = data_rows("options", latest=True, refresh="5m")   # the rows themselves
+```
+
+| Function | What it gives |
+|----------|---------------|
+| `data_series(category, field=None, refresh=None)` | one column on the bars: at each bar the last value known **before the bar closes**, NaN until the first one |
+| `data_rows(category, refresh=None, latest=False)` | a table: the rows known now, oldest first, with their time as the index |
+| `data_rows(category, latest=True)` | only the rows of the last instant (the latest snapshot of an option chain), numbered from 0, with their time in the column `time` |
+
+- **The name**: `"category"` reads the file of the asset on the chart
+  (categories with one file per asset); `"category/FILE"` reads that file, and
+  it is needed for the shared ones (`"macro/VIX"`, `"rates/EUR"`). There is no
+  `file=` argument.
+- **`field`**: the column; without it, the main one (`value`, or the first with
+  numbers). `earnings` also has `days_since`, `news` has `count_1d`, `count_5d`,
+  `count_20d`.
+- **What is "now"**: on the history, the close of the last bar; in the replay,
+  the moment of the replay; on a real-time chart, this moment. The rows are the
+  ones the category already has: running on the history or in the replay
+  downloads nothing.
+- **`refresh`**: how often the rows must be fresh **on a real-time chart**:
+  `"30s"`, `"5m"`, `"1h"`, `"1d"`, a timeframe (`"M5"`) or seconds. When the time
+  comes, Lyra asks the source of the category for the new rows of that file, in
+  the background, adds them to the category (like «Update now» on the Data page)
+  and draws the indicator again. Without `refresh` it follows the source
+  (`EVERY_DAYS`); it never goes below the source's own limit (`FASTEST`) nor
+  below 5 seconds. A runner whose strategy reads the indicator keeps the
+  category fresh at the same pace, and a backtest prepares it before starting.
+- **When something is missing** (no such category, no file for this asset, no
+  such column) the values are NaN, or the table is empty: the log says what is
+  missing and the legend shows it. Write `if len(chain):` around what needs rows.
+
+At most 24 different reads per indicator.
+
+`data_series` is causal by itself. A table from `data_rows` describes the last
+bar: use it for what you draw at a fixed place. To give a strategy a value per
+bar computed from the rows, go through their times:
+
+```python
+rows = data_rows("options")                              # every snapshot so far
+net = pd.Series(na, index=close.index)                   # no rows yet: NaN, not an error
+if len(rows):
+    by_time = rows["gex"].groupby(level=0).sum()         # one value per snapshot
+    net = by_time.reindex(close.index, method="ffill")   # the last one before the bar opens
+export(net, "net_gex")
+```
+
+## Drawing at a fixed place
+
+These describe the situation **now** (at the last bar, at the moment of the
+replay) and stay where they are while the chart scrolls. EXACT signatures:
+
+| Function | Full signature |
+|----------|----------------|
+| `table` | `table(rows, title=None, columns=None, position="top_right", index=False, digits=None)` |
+| `profile` | `profile(levels, values=None, title=None, side="right", width=0.25, color=None, negative=None, opacity=0.5)` |
+| `bar_chart` | `bar_chart(labels, values=None, title=None, position="bottom_right", color=None, negative=None, width=260, height=120)` |
+
+- **`table`**: `rows` is a dictionary (`{"Call wall": 5000}`), a list of rows, a
+  Series or a DataFrame (`index=True` keeps its index). A cell can be
+  `(value, "#26a69a")` to color it. `digits`: the decimals. At most 30 rows and
+  8 columns.
+- **`profile`**: horizontal bars against the side of the chart (`"right"` or
+  `"left"`), each **at the height of its price**: a volume profile, the gamma by
+  strike. `values` is one number per level, or `{"Calls": [...], "Puts":
+  [...]}` for groups stacked on the same bar (up to 4, `color` can be a
+  dictionary too); a Series with the prices as its index is enough by itself.
+  `width` is the part of the chart the longest bar takes (0.05–0.6). Values
+  below zero go to the other side of a zero line, in the color `negative`. Two
+  profiles on the same side sit next to each other. The price scale does not
+  change to make room for them. At most 400 levels (the nearest to the last
+  price).
+- **`bar_chart`**: vertical bars in a box, `labels` below them (at most 60);
+  `width` and `height` in pixels; `color` one for all or one per bar.
+- **`position`**: `top_left`, `top_center`, `top_right`, `middle_left`, `center`,
+  `middle_right`, `bottom_left`, `bottom_center`, `bottom_right`. Drawings in the
+  same place stack.
+- At most 6 per indicator. Each has its entry in the legend of the indicator: a
+  click hides it. An indicator can draw only these, with no `plot`.
+- A strategy that reads the indicator does not see them: it reads the exports.
+
+```python
+# side_volume — the volume at each price of the last bars, on the right.
+bars_back = param("bars", 200)
+vp = volume_profile(bars_back, rows=80)      # a Series: price -> volume
+profile(vp, title="Volume", side="right", width=0.2)
+hline(vp.idxmax(), "POC", color="#ffa726")   # the price with the most volume
+
+avg = sma(close, 20)
+plot(avg, "SMA 20")
+export(close / avg - 1)
+```
+
+```python
+# gamma_by_strike — dealers' gamma from an option chain. "options" is a category
+# of yours (one file per asset) with the columns time, strike, type ("C" or "P"),
+# gamma and open_interest: see "Real time" in DATA_SOURCE_TEMPLATE.md.
+chain = data_rows("options", latest=True, refresh=param("every", "5m"))
+spot = close.iloc[-1]                        # fine here: these drawings are about now
+
+if len(chain):
+    size = chain["gamma"] * chain["open_interest"] * 100 * spot ** 2 * 0.01
+    gex = size.where(chain["type"] == "C", -size).groupby(chain["strike"]).sum()
+    profile(gex, title="GEX by strike", side="right", width=0.3,
+            color="#26a69a", negative="#ef5350")
+    table({"Call wall": gex.idxmax(), "Put wall": gex.idxmin(), "Net GEX": gex.sum(),
+           "Data of": chain["time"].iloc[0]}, title="Gamma")
+```
+
 ## Correct skeleton (copy this)
 
 ```python
@@ -214,6 +342,11 @@ PRIMITIVE = rsi_val
 | `unexpected keyword argument 'linestyle'`            | a matplotlib parameter that does not exist: `plot`/`hline` only accept title, color, width, pane, style |
 | the thresholds appear on the price chart             | `hline` without `pane="separate"` while the indicator is in a separate panel |
 | `too many plots (max 12)`                            | more than 12 between `plot` and `hline`             |
+| `data: there is no category ...` in the log          | the category does not exist on this computer: create it on the Data page or in Studio › Data sources |
+| `data: «macro» is shared between assets`             | say which file: `data_series("macro/VIX")` |
+| "data missing" next to the indicator in the legend   | point at it: it says which category, file or key is missing |
+| the table or the profile never changes in real time  | no `refresh`, and the source updates once a day (`EVERY_DAYS`) |
+| `Looks ahead` with `data_rows(...).iloc[-1]`         | the last row belongs to the last bar only: draw it at a fixed place, do not export it for every bar |
 
 ## Check before considering it ready
 
