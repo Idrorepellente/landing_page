@@ -1,4 +1,6 @@
 import { loadRaw } from './_loader';
+import { traduci } from './sito/en/traduci';
+import type { Lingua } from './sito/lingua';
 import { riempiPrezzi } from './prezzi';
 import { riempiDocumenti } from './documenti';
 /**
@@ -12,6 +14,12 @@ import { riempiDocumenti } from './documenti';
  * Anche i file della pagina Documentazione (#docs) sono segnaposto, riempiti
  * dall'elenco che scrive il repository della documentazione: vedi
  * content/documenti.ts.
+ *
+ * La versione inglese è lo stesso markup con i testi di sito/en/testi.
  */
-export const html = riempiDocumenti(riempiPrezzi(loadRaw('capital.html')));
+const markup = loadRaw('capital.html');
+export const html: Record<Lingua, string> = {
+  it: riempiDocumenti(riempiPrezzi(markup)),
+  en: riempiDocumenti(riempiPrezzi(traduci(markup), 'en'), 'en'),
+};
 export const css = loadRaw('capital.css');

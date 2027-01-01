@@ -676,7 +676,7 @@ function chapters() {
 
 /* ============================================================ lingua, segnaposto, menu, moduli, prezzi ============================================================ */
 function setLang(l) {
-  html.dataset.lang = l; html.lang = l; void 0 /* v4.17: solo italiano, la lingua non si salva piu' */;
+  html.dataset.lang = l; html.lang = l;
   $$('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setlang === l)));
   $$('*').forEach(el => { for (const at of el.attributes) if (at.name.startsWith('data-i18n-')) { const [it, en] = at.value.split('|'); el.setAttribute(at.name.slice(10), l === 'en' ? en : it); } });
   const pg = onScreenPage(); if (pg) document.title = (l === 'en' ? pg.dataset.titleEn : pg.dataset.titleIt) || 'Lyra Capital';
@@ -713,7 +713,24 @@ function misc() {
 
 /* ============================================================ il router: una pagina per percorso, l'ancora dopo il punto ============================================================ */
 const pages = $$('.pagina');
+/* v4.42 · ogni pagina ha il suo indirizzo (/prezzi, /protocollo…) e il server manda solo le sue viste, gia' visibili.
+   Il router mostra e nasconde viste solo sulla home; altrove segue soltanto l'ancora dentro la pagina. */
+const percorso = location.pathname.replace(/\/+$/, '') || '/';
+const suPercorso = !pages.some(p => p.dataset.route === 'home');
+$$('.barra nav a, .menu a, .piede-voci a').forEach(a => { const hr = (a.getAttribute('href') || '').replace(/\/+$/, ''); if (hr && hr === percorso) a.setAttribute('aria-current', 'page'); });
+function routePercorso() {
+  const h = decodeURIComponent(location.hash.slice(1)), target = h ? document.getElementById(h) : null;
+  pages.forEach(p => { p.hidden = false; });
+  if (target) setTimeout(() => target.scrollIntoView({ behavior: RIDOTTO ? 'auto' : 'smooth', block: 'start' }), 40);
+  pages.forEach(pg => {
+    const mz = $('[data-mosaic]', pg); if (mz && mz._resume) setTimeout(() => { mz._resume(); mz._fit && mz._fit(); }, 100);
+    $$('.frase', pg).forEach(f => f._misura && f._misura());
+    [$('.rh', pg), $('.st', pg)].forEach(x => x && x._m && setTimeout(x._m, 30));
+  });
+  piena(); tema();
+}
 function route() {
+  if (suPercorso) return routePercorso();
   const h = decodeURIComponent(location.hash.slice(1));
   let pg = pages.find(p => p.dataset.route === h), target = null;
   if (!pg && h) { const el = document.getElementById(h); if (el) { pg = pageOf(el); target = el; } }
@@ -874,7 +891,8 @@ rails(); wheel(); wall(); chapters(); menu(); misc();
 appCharts(); heroFan(); story(); rises(); tabs();
 $$('canvas[data-glass]').forEach(glass);
 $$('.rv').forEach(rv);
-setLang('it' === 'en' ? 'en' : 'it');
+/* v4.52 · la lingua la decide la pagina: italiano, o inglese sotto /en */
+setLang($('.lyra-landing-live')?.lang === 'en' ? 'en' : 'it');
 addEventListener('hashchange', route); route();
 if (!html.classList.contains('loading')) dispatchEvent(new Event('loader-done'));
 })();
@@ -1279,8 +1297,16 @@ document.addEventListener('click', e => {
 (() => {
   const routes = new Set([...document.querySelectorAll('.pagina[data-route]')].map(s => s.dataset.route));
   const norm = h => { h = String(h || '').replace(/^#/, ''); return h === '' ? 'home' : h; };
+  /* v4.42 · lo stesso per i link con l'indirizzo della pagina in cui si e' (/prezzi da /prezzi) */
+  const qui = location.pathname.replace(/\/+$/, '') || '/';
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const p = e.target.closest('a[href^="/"]');
+    if (p && (p.getAttribute('href').replace(/\/+$/, '') || '/') === qui) {
+      e.preventDefault();
+      scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      p.blur(); return;
+    }
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const dest = norm(a.getAttribute('href'));
     if (!routes.has(dest) || dest !== norm(location.hash)) return;
@@ -1328,6 +1354,27 @@ document.addEventListener('click', e => {
 (function () {
   if (window.__lyraBeta) return; window.__lyraBeta = true;
   var html = document.documentElement, ultimo = null, dlg = null, pronto = false;
+  var TESTI = {
+    it: {
+      email: 'Controlla l\'indirizzo email.', profilo: 'Scegli il tuo profilo.', guasto: 'Non siamo riusciti a registrarti. Riprova tra poco.',
+      lista: ['Posti esauriti.', 'La beta è al completo: la tua richiesta resta in lista e, se si libera un posto, ti scriviamo noi.'],
+      gia: ['Ci sei già.', 'La tua richiesta è già registrata: quando la beta parte ti scriviamo noi, con il link per scaricare l\'app.'],
+      invitato: ['Sei dentro.', 'Ti abbiamo appena scritto: trovi il link per scaricare l\'app e le credenziali per entrare. Se non vedi l\'email, guarda nello spam.'],
+      esistente: ['Sei dentro.', 'Con questo indirizzo hai già un account: quando la beta parte ti scriviamo noi, con il link per scaricare l\'app.'],
+      nuovo: ['Sei dentro.', 'Abbiamo creato il tuo account. Quando la beta parte ti scriviamo noi, con il link per scaricare l\'app e le credenziali per entrare.']
+    },
+    en: {
+      email: 'Check the email address.', profilo: 'Choose your profile.', guasto: 'We couldn\'t sign you up. Please try again shortly.', troppe: 'Too many requests. Please try again later.',
+      lista: ['No places left.', 'The beta is full: your request stays on the list and we\'ll write to you if a place opens up.'],
+      gia: ['You\'re already on the list.', 'We already have your request: when the beta starts we\'ll write to you with the link to download the app.'],
+      invitato: ['You\'re in.', 'We\'ve just written to you: you\'ll find the link to download the app and the credentials to sign in. If you can\'t see the email, check your spam folder.'],
+      esistente: ['You\'re in.', 'You already have an account with this address: when the beta starts we\'ll write to you with the link to download the app.'],
+      nuovo: ['You\'re in.', 'We\'ve created your account. When the beta starts we\'ll write to you with the link to download the app and the credentials to sign in.']
+    }
+  };
+  var testi = function () { return html.dataset.lang === 'en' ? TESTI.en : TESTI.it; };
+  /* i rifiuti del sito (dominio senza posta, troppe richieste) arrivano scritti in italiano: in inglese si dice la stessa cosa dallo stato */
+  var rifiuto = function (stato, messaggio) { return html.dataset.lang !== 'en' ? messaggio : stato === 429 ? TESTI.en.troppe : TESTI.en.email; };
   var init = function () { if (pronto) return true; dlg = document.getElementById('beta-dlg'); if (!dlg) return false; pronto = true; wire(); return true; };
   var apri = function (da) { ultimo = da || document.activeElement; dlg.hidden = false; html.classList.add('beta-aperta'); var f = dlg.querySelector('input'); setTimeout(function () { if (f && !dlg.querySelector('.beta-ok:not([hidden])')) f.focus(); }, 60); };
   var chiudi = function () { dlg.hidden = true; html.classList.remove('beta-aperta'); if (ultimo && ultimo.focus) try { ultimo.focus(); } catch (e) {} };
@@ -1344,27 +1391,24 @@ document.addEventListener('click', e => {
     var email = form.email.value.trim().toLowerCase(), profile = form.profile.value, sito = form.sito ? form.sito.value : '';
     var valido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     form.email.classList.toggle('ko', !valido);
-    if (!valido) { err.textContent = 'Controlla l\'indirizzo email.'; err.hidden = false; form.email.focus(); return; }
-    if (!profile) { err.textContent = 'Scegli il tuo profilo.'; err.hidden = false; form.profile.focus(); return; }
+    if (!valido) { err.textContent = testi().email; err.hidden = false; form.email.focus(); return; }
+    if (!profile) { err.textContent = testi().profilo; err.hidden = false; form.profile.focus(); return; }
     err.hidden = true; var b = form.querySelector('button[type=submit]'); b.disabled = true;
     fetch('/api/beta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, profile: profile, sito: sito }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d && d.ok !== false, d: d, stato: r.status }; }); })
       .then(function (x) {
-        if (!x.ok) { var e = new Error((x.d && x.d.error) || 'errore'); e.mostra = x.stato === 400 || x.stato === 429; throw e; }
+        if (!x.ok) { var e = new Error(rifiuto(x.stato, (x.d && x.d.error) || 'errore')); e.mostra = x.stato === 400 || x.stato === 429; throw e; }
         esito(x.d || {}); form.hidden = true; ok.hidden = false; ok.querySelector('button').focus();
       })
-      .catch(function (e) { err.textContent = (e && e.mostra && e.message) || 'Non siamo riusciti a registrarti. Riprova tra poco.'; err.hidden = false; })
+      .catch(function (e) { err.textContent = (e && e.mostra && e.message) || testi().guasto; err.hidden = false; })
       .then(function () { b.disabled = false; });
   });
   /* il messaggio finale: dipende da com'e' andata la richiesta */
   var esito = function (d) {
     var t = ok.querySelector('[data-beta-titolo]'), p = ok.querySelector('[data-beta-testo]'); if (!t || !p) return;
     var lista = d.esito === 'lista' || (d.esito === 'gia' && d.stato === 'lista');
-    if (lista) { t.textContent = 'Posti esauriti.'; p.textContent = 'La beta è al completo: la tua richiesta resta in lista e, se si libera un posto, ti scriviamo noi.'; return; }
-    if (d.esito === 'gia') { t.textContent = 'Ci sei già.'; p.textContent = 'La tua richiesta è già registrata: quando la beta parte ti scriviamo noi, con il link per scaricare l\'app.'; return; }
-    if (d.invitato) { t.textContent = 'Sei dentro.'; p.textContent = 'Ti abbiamo appena scritto: trovi il link per scaricare l\'app e le credenziali per entrare. Se non vedi l\'email, guarda nello spam.'; return; }
-    if (d.esito === 'esistente') { t.textContent = 'Sei dentro.'; p.textContent = 'Con questo indirizzo hai già un account: quando la beta parte ti scriviamo noi, con il link per scaricare l\'app.'; return; }
-    t.textContent = 'Sei dentro.'; p.textContent = 'Abbiamo creato il tuo account. Quando la beta parte ti scriviamo noi, con il link per scaricare l\'app e le credenziali per entrare.';
+    var chiave = lista ? 'lista' : d.esito === 'gia' ? 'gia' : d.invitato ? 'invitato' : d.esito === 'esistente' ? 'esistente' : 'nuovo';
+    t.textContent = testi()[chiave][0]; p.textContent = testi()[chiave][1];
   };
   };
 })();
@@ -1374,6 +1418,14 @@ document.addEventListener('click', e => {
   var alias = {"piattaforma":"platform","motore":"engine","mappa":"map","protocollo":"protocol","capitale":"capital","per-gestori":"for-managers","dati":"data","prezzi":"pricing","termini":"terms","rischi":"risks","piattaforma-costruisci":"platform-build","piattaforma-esegui":"platform-run","piattaforma-portafoglio":"platform-portfolio","gestori-contatto":"managers-contact","inizio":"top","principale":"main","documentazione":"docs"};
   var fix = function () { var h = location.hash.replace(/^#/, ''); if (alias[h]) { try { history.replaceState(null, '', '#' + alias[h]); } catch (e) { location.hash = alias[h]; return; } try { dispatchEvent(new HashChangeEvent('hashchange')); } catch (e) { dispatchEvent(new Event('hashchange')); } } };
   addEventListener('hashchange', fix, true); fix();
+  /* v4.42 · sulla home, un vecchio link con l'ancora di una pagina (/#pricing, /#platform-build) porta al suo indirizzo */
+  var vai = function () {
+    var root = document.querySelector('.lyra-landing-live[data-ancore]'); if (!root) return;
+    var mappa = {}; try { mappa = JSON.parse(root.getAttribute('data-ancore') || '{}'); } catch (e) { return; }
+    var h = location.hash.replace(/^#/, ''); try { h = decodeURIComponent(h); } catch (e) {}
+    if (mappa[h]) location.replace(mappa[h]);
+  };
+  addEventListener('hashchange', vai); vai();
   // sul sito, React rimette l'indirizzo iniziale quando si attiva: si ricontrolla dopo
   var tardi = function () { fix(); var pg = document.querySelector('.pagina[data-route]'); if (pg) { var h = location.hash.replace(/^#/, '') || 'home', s = document.querySelector('.pagina[data-route="' + h + '"]'); if (s && s.dataset.titleIt && document.title !== s.dataset.titleIt) document.title = s.dataset.titleIt; } };
   addEventListener('load', function () { setTimeout(tardi, 50); setTimeout(tardi, 1200); setTimeout(tardi, 3000); });

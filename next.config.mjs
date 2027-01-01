@@ -14,9 +14,18 @@ const nextConfig = {
     '/api/app/db': ['./node_modules/pyodide/**/*'],
   },
 
+  // La data del build: serve a IndexNow per sapere se il sito è appena stato pubblicato (src/lib/seo/indexnow.ts).
+  env: { PUBBLICATO_IL: new Date().toISOString() },
+
   // «npm run dev» non scrive un AGENTS.md nel progetto.
   agentRules: false,
   experimental: { agentUpgrade: false },
+
+  // Le pagine inglesi dichiarano la lingua anche nella risposta: l'<html> del layout, uguale per tutte, dice «it».
+  async headers() {
+    const headers = [{ key: 'Content-Language', value: 'en' }];
+    return [{ source: '/en', headers }, { source: '/en/:path*', headers }];
+  },
 
   /**
    * I vecchi indirizzi italiani continuano a funzionare.
@@ -34,32 +43,24 @@ const nextConfig = {
     return [
       { source: '/accesso',                destination: '/sign-in',    permanent: true },
 
-      // Dalla landing "Lyra Capital" in poi, le pagine pubbliche (prezzi, roadmap,
-      // team, legali…) vivono dentro la home come pagine interne (#prezzi, #roadmap…).
-      // I vecchi indirizzi, italiani e inglesi, portano alla pagina interna giusta.
-      { source: '/pricing',                destination: '/#pricing',     permanent: true },
-      { source: '/prezzi',                 destination: '/#pricing',     permanent: true },
-      { source: '/roadmap',                destination: '/#roadmap',    permanent: true },
-      { source: '/team',                   destination: '/#team',       permanent: true },
-      { source: '/terms',                  destination: '/#terms',    permanent: true },
-      { source: '/termini',                destination: '/#terms',    permanent: true },
-      { source: '/privacy',                destination: '/#privacy',    permanent: true },
-      { source: '/cookie',                 destination: '/#cookie',     permanent: true },
-      { source: '/disclaimer',             destination: '/#disclaimer', permanent: true },
-      { source: '/risks',                  destination: '/#risks',     permanent: true },
-      { source: '/rischi',                 destination: '/#risks',     permanent: true },
-      { source: '/solution',               destination: '/#platform', permanent: true },
-      { source: '/soluzione',              destination: '/#platform', permanent: true },
-      { source: '/ecosystem',              destination: '/#community',  permanent: true },
-      { source: '/ecosistema',             destination: '/#community',  permanent: true },
-      { source: '/engine-map',             destination: '/#map',      permanent: true },
-      { source: '/motore-mappa',           destination: '/#map',      permanent: true },
-      { source: '/fund-goal',              destination: '/#capital',   permanent: true },
-      { source: '/obiettivo-fondo',        destination: '/#capital',   permanent: true },
-      // v4.26 · la pagina Documentazione ha anche un indirizzo da scrivere a mano
-      // o da stampare (i PDF delle guide la citano); /docs/<file> resta il file.
-      { source: '/documentazione',         destination: '/#docs',      permanent: true },
-      { source: '/docs',                   destination: '/#docs',      permanent: true },
+      // v4.42 · le pagine interne hanno di nuovo un indirizzo vero (/prezzi, /protocollo…,
+      // vedi src/content/sito/pagine.ts). I vecchi indirizzi inglesi e quelli delle pagine
+      // di prima della landing portano alla pagina giusta, non piu' a un'ancora della home.
+      { source: '/pricing',                destination: '/prezzi',            permanent: true },
+      { source: '/team',                   destination: '/chi-siamo',         permanent: true },
+      { source: '/terms',                  destination: '/termini',           permanent: true },
+      { source: '/risks',                  destination: '/rischi',            permanent: true },
+      { source: '/solution',               destination: '/piattaforma',       permanent: true },
+      { source: '/soluzione',              destination: '/piattaforma',       permanent: true },
+      { source: '/ecosystem',              destination: '/community',         permanent: true },
+      { source: '/ecosistema',             destination: '/community',         permanent: true },
+      { source: '/engine-map',             destination: '/motore#map',        permanent: true },
+      { source: '/motore-mappa',           destination: '/motore#map',        permanent: true },
+      { source: '/fund-goal',              destination: '/capitale',          permanent: true },
+      { source: '/obiettivo-fondo',        destination: '/capitale',          permanent: true },
+      { source: '/faq',                    destination: '/domande-frequenti', permanent: true },
+      // /docs/<file> resta il file: si sposta solo l'indirizzo esatto.
+      { source: '/docs',                   destination: '/documentazione',    permanent: true },
       { source: '/marketplace/grazie',     destination: '/marketplace/thank-you', permanent: true },
       { source: '/marketplace/venditore',  destination: '/marketplace/seller',    permanent: true },
     ];

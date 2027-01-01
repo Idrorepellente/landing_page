@@ -19,12 +19,16 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { traduciFrase } from './sito/en/traduci';
+import type { Lingua } from './sito/lingua';
 
 interface FileElenco { file: string; byte: number }
-interface Manuale extends FileElenco { titolo: string; pagine: number | null }
-interface Guida extends FileElenco {
-  titolo: string; etichetta: string; descrizione: string; pagine: number | null; fonti: string[];
+interface Manuale extends FileElenco {
+  titolo: string; pagine: number | null;
+  /** «4.1.4 Running on the live bars» → la pagina del PDF in cui comincia (vedi capitoli.ts). */
+  capitoli: Record<string, number>;
 }
+interface Guida extends Manuale { etichetta: string; descrizione: string; fonti: string[] }
 interface GuidaAgente extends FileElenco { chiave: string; percorso: string; uso: string; righe: number }
 export interface Elenco {
   guidaUtente: Manuale; guide: Guida[]; agente: GuidaAgente[]; pacchettoAgente: FileElenco;
@@ -56,15 +60,29 @@ export function leggiElenco(radice = process.cwd()): Elenco {
   }
 }
 
-/** Interi all'italiana: 3065 -> «3.065». */
-export function intero(n: number): string {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/** Le parole intorno ai file. I titoli e le descrizioni inglesi stanno con gli altri testi, in sito/en/testi/docs.json. */
+const PAROLE = {
+  it: {
+    pdf: 'PDF in inglese', pagine: 'pagine', righe: 'righe', cartelle: 'con le cartelle', scarica: 'Scarica',
+    scaricaManuale: 'Scarica la User guide', apri: 'Aprila nel browser', tutti: (n: number) => `Scarica tutti e ${n} (zip)`,
+    testo: (s: string) => s,
+  },
+  en: {
+    pdf: 'PDF', pagine: 'pages', righe: 'lines', cartelle: 'with its folders', scarica: 'Download',
+    scaricaManuale: 'Download the User guide', apri: 'Open it in the browser', tutti: (n: number) => `Download all ${n} (zip)`,
+    testo: (s: string) => traduciFrase(s, 'docs'),
+  },
+} satisfies Record<Lingua, unknown>;
+
+/** Interi: 3065 -> «3.065» in italiano, «3,065» in inglese. */
+export function intero(n: number, lingua: Lingua = 'it'): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, lingua === 'en' ? ',' : '.');
 }
 
-/** Il peso di un file all'italiana: 931207 -> «0,9 MB», 82964 -> «81 kB». */
-export function peso(byte: number): string {
-  if (byte >= 1e6) return (byte / 1048576).toFixed(1).replace('.', ',') + ' MB';
-  return intero(Math.max(1, Math.round(byte / 1024))) + ' kB';
+/** Il peso di un file: 931207 -> «0,9 MB» o «0.9 MB», 82964 -> «81 kB». */
+export function peso(byte: number, lingua: Lingua = 'it'): string {
+  if (byte >= 1e6) return (byte / 1048576).toFixed(1).replace('.', lingua === 'en' ? '.' : ',') + ' MB';
+  return intero(Math.max(1, Math.round(byte / 1024)), lingua) + ' kB';
 }
 
 function esc(s: string): string {
@@ -93,64 +111,70 @@ function controlla(e: Elenco, esiste: (file: string) => boolean): void {
 }
 
 /** «PDF in inglese · 82 pagine · 0,9 MB»: le pagine solo se l'elenco le sa. */
-function datiPdf(f: Manuale | Guida): string {
-  return ['PDF in inglese', f.pagine ? `${intero(f.pagine)} pagine` : '', peso(f.byte)]
+function datiPdf(f: Manuale | Guida, lingua: Lingua): string {
+  const p = PAROLE[lingua];
+  return [p.pdf, f.pagine ? `${intero(f.pagine, lingua)} ${p.pagine}` : '', peso(f.byte, lingua)]
     .filter(Boolean).join(' · ');
 }
 
-function manuale(m: Manuale): string {
+function manuale(m: Manuale, lingua: Lingua): string {
+  const p = PAROLE[lingua];
   return `<div class="doc-az">
-      <a class="btn" href="${esc(m.file)}" download><span class="doc-ic">${FRECCIA_GIU}</span><span>Scarica la User guide</span></a>
-      <a class="btn-link" href="${esc(m.file)}" target="_blank" rel="noopener">Aprila nel browser${APRI}</a>
+      <a class="btn" href="${esc(m.file)}" download><span class="doc-ic">${FRECCIA_GIU}</span><span>${p.scaricaManuale}</span></a>
+      <a class="btn-link" href="${esc(m.file)}" target="_blank" rel="noopener">${p.apri}${APRI}</a>
     </div>
-    <p class="doc-meta">${datiPdf(m)}</p>`;
+    <p class="doc-meta">${datiPdf(m, lingua)}</p>`;
 }
 
-function guide(gg: Guida[]): string {
+function guide(gg: Guida[], lingua: Lingua): string {
+  const p = PAROLE[lingua];
   const schede = gg.map((g, i) => {
     const ritardo = i ? ` style="animation-delay:${(i * 0.09).toFixed(2)}s"` : '';
     return `<article class="scheda doc-scheda rv"${ritardo}>
-        <span class="tag">${esc(g.etichetta)}</span>
+        <span class="tag">${esc(p.testo(g.etichetta))}</span>
         <h3><a href="${esc(g.file)}" target="_blank" rel="noopener">${esc(g.titolo)}</a></h3>
-        <p>${esc(g.descrizione)}</p>
-        <p class="doc-meta">${datiPdf(g)}</p>
-        <a class="btn-link" href="${esc(g.file)}" download>Scarica${FRECCIA_GIU}</a>
+        <p>${esc(p.testo(g.descrizione))}</p>
+        <p class="doc-meta">${datiPdf(g, lingua)}</p>
+        <a class="btn-link" href="${esc(g.file)}" download>${p.scarica}${FRECCIA_GIU}</a>
       </article>`;
   });
   return `<div class="quattro doc-guide">\n      ${schede.join('\n      ')}\n    </div>`;
 }
 
-function agente(aa: GuidaAgente[]): string {
+function agente(aa: GuidaAgente[], lingua: Lingua): string {
+  const p = PAROLE[lingua];
   const righe = aa.map((a) => {
     const taglio = a.percorso.lastIndexOf('/') + 1;
     const cartella = a.percorso.slice(0, taglio), nome = a.percorso.slice(taglio);
     return `<li>
         <span class="k doc-percorso"><span class="doc-cartella">${percorso(cartella)}</span>${percorso(nome)}</span>
-        <div class="v"><p>${esc(maiuscola(a.uso))}.</p><p class="doc-meta">Markdown · ${intero(a.righe)} righe · ${peso(a.byte)}</p><a class="btn-link" href="${esc(a.file)}" download="${esc(nome)}">Scarica${FRECCIA_GIU}</a></div>
+        <div class="v"><p>${esc(maiuscola(p.testo(a.uso)))}.</p><p class="doc-meta">Markdown · ${intero(a.righe, lingua)} ${p.righe} · ${peso(a.byte, lingua)}</p><a class="btn-link" href="${esc(a.file)}" download="${esc(nome)}">${p.scarica}${FRECCIA_GIU}</a></div>
       </li>`;
   });
   return `<ul class="righe doc-file">\n      ${righe.join('\n      ')}\n    </ul>`;
 }
 
-function pacchetto(p: FileElenco, quanti: number): string {
+function pacchetto(f: FileElenco, quanti: number, lingua: Lingua): string {
+  const p = PAROLE[lingua];
   return `<div class="doc-az">
-      <a class="btn btn-vetro" href="${esc(p.file)}" download><span class="doc-ic">${FRECCIA_GIU}</span><span>Scarica tutti e ${quanti} (zip)</span></a>
+      <a class="btn btn-vetro" href="${esc(f.file)}" download><span class="doc-ic">${FRECCIA_GIU}</span><span>${p.tutti(quanti)}</span></a>
     </div>
-    <p class="doc-meta">Zip · ${peso(p.byte)} · con le cartelle</p>`;
+    <p class="doc-meta">Zip · ${peso(f.byte, lingua)} · ${p.cartelle}</p>`;
 }
 
 /** La pagina Documentazione di capital.html, con i file dell'elenco. */
 export function riempiDocumenti(
   html: string,
+  lingua: Lingua = 'it',
   elenco: Elenco = leggiElenco(),
   esiste: (file: string) => boolean = (f) => fs.existsSync(path.join(process.cwd(), 'public', f)),
 ): string {
   controlla(elenco, esiste);
   const pezzi: Record<keyof typeof SEGNAPOSTO, string> = {
-    manuale: manuale(elenco.guidaUtente),
-    guide: guide(elenco.guide),
-    agente: agente(elenco.agente),
-    pacchetto: pacchetto(elenco.pacchettoAgente, elenco.agente.length),
+    manuale: manuale(elenco.guidaUtente, lingua),
+    guide: guide(elenco.guide, lingua),
+    agente: agente(elenco.agente, lingua),
+    pacchetto: pacchetto(elenco.pacchettoAgente, elenco.agente.length, lingua),
   };
   let out = html;
   for (const chiave of Object.keys(SEGNAPOSTO) as (keyof typeof SEGNAPOSTO)[]) {

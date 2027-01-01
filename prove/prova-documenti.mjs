@@ -1,7 +1,8 @@
 /**
- * prove/prova-documenti.mjs — la pagina Documentazione (#docs):
- * src/content/documenti.ts, l'elenco src/content/documenti.json e i file in
- * public/docs che il repository della documentazione scrive con `make sito`.
+ * prove/prova-documenti.mjs — la pagina Documentazione nelle due lingue
+ * (src/content/documenti.ts, l'elenco src/content/documenti.json e i file in
+ * public/docs che il repository della documentazione scrive con `make sito`) e
+ * i rimandi degli articoli ai capitoli delle guide (src/content/capitoli.ts).
  *
  *     node prove/prova-documenti.mjs
  *
@@ -33,16 +34,18 @@ function errore(fn) {
 const conf = {
   compilerOptions: {
     target: 'ES2020', module: 'commonjs', moduleResolution: 'node', strict: true,
-    esModuleInterop: true, skipLibCheck: true, outDir: OUT, rootDir: path.join(RADICE, 'src'),
+    esModuleInterop: true, resolveJsonModule: true, skipLibCheck: true, outDir: OUT, rootDir: path.join(RADICE, 'src'),
     types: ['node'], typeRoots: [path.join(RADICE, 'node_modules', '@types')],
   },
-  files: [path.join(RADICE, 'src', 'content', 'documenti.ts')],
+  files: ['documenti.ts', 'capitoli.ts', 'sito/guide/indice.ts', 'sito/en/guides/indice.ts']
+    .map((f) => path.join(RADICE, 'src', 'content', f)),
 };
 fs.writeFileSync(path.join(OUT, 'tsconfig.json'), JSON.stringify(conf));
 execFileSync(process.execPath,
              [require.resolve('typescript/bin/tsc', { paths: [RADICE] }), '-p', path.join(OUT, 'tsconfig.json')],
              { stdio: 'inherit' });
-const doc = require(path.join(OUT, 'content', 'documenti.js'));
+const modulo = (nome) => require(path.join(OUT, 'content', nome));
+const doc = modulo('documenti.js');
 
 // ---------------------------------------------------------------- numeri
 verifica(doc.intero(3065) === '3.065' && doc.intero(93) === '93', 'interi all\'italiana');
@@ -53,8 +56,14 @@ verifica(doc.peso(933303) === '911 kB' && doc.peso(21924165) === '20,9 MB' && do
 const elenco = doc.leggiElenco(RADICE);
 const capitale = fs.readFileSync(path.join(RADICE, 'src', 'content', 'capital.html'), 'utf8');
 const esiste = (f) => fs.existsSync(path.join(RADICE, 'public', f));
-const pagina = doc.riempiDocumenti(capitale, elenco, esiste);
+const pagina = doc.riempiDocumenti(capitale, 'it', elenco, esiste);
 verifica(!pagina.includes('<!--@DOC-'), 'nessun segnaposto resta nella pagina');
+const avvisi = [];
+const avvisa = console.warn;
+console.warn = (x) => avvisi.push(x);
+const inglese = doc.riempiDocumenti(capitale, 'en', elenco, esiste);
+console.warn = avvisa;
+verifica(!inglese.includes('<!--@DOC-') && !avvisi.length, 'e in inglese non manca nessuna traduzione', avvisi.join(' / '));
 const tutti = [elenco.guidaUtente, ...elenco.guide, ...elenco.agente, elenco.pacchettoAgente];
 verifica(tutti.every((f) => esiste(f.file)), `i ${tutti.length} file dell'elenco sono in public/`);
 verifica(tutti.every((f) => fs.statSync(path.join(RADICE, 'public', f.file)).size === f.byte),
@@ -70,18 +79,34 @@ verifica(/class="menu-voci"[\s\S]*?href="#docs"[\s\S]*?<\/nav>/.test(capitale), 
 
 // ---------------------------------------------------------------- errori che fermano la build
 const manca = elenco.agente[0].file;
-verifica(errore(() => doc.riempiDocumenti(capitale, elenco, (f) => f !== manca)).includes(manca),
+verifica(errore(() => doc.riempiDocumenti(capitale, 'it', elenco, (f) => f !== manca)).includes(manca),
          'un file che manca in public/ ferma la build e dice quale');
-verifica(/compare 2 volte/.test(errore(() => doc.riempiDocumenti(capitale + '<!--@DOC-GUIDE-->', elenco, esiste))),
+verifica(/compare 2 volte/.test(errore(() => doc.riempiDocumenti(capitale + '<!--@DOC-GUIDE-->', 'it', elenco, esiste))),
          'un segnaposto doppio ferma la build');
-verifica(/compare 0 volte/.test(errore(() => doc.riempiDocumenti(capitale.replace('<!--@DOC-AGENTE-->', ''), elenco, esiste))),
+verifica(/compare 0 volte/.test(errore(() => doc.riempiDocumenti(capitale.replace('<!--@DOC-AGENTE-->', ''), 'it', elenco, esiste))),
          'un segnaposto che manca ferma la build');
 const fuori = { ...elenco, pacchettoAgente: { file: '/altro/x.zip', byte: 1 } };
-verifica(/fuori da \/docs\//.test(errore(() => doc.riempiDocumenti(capitale, fuori, () => true))),
+verifica(/fuori da \/docs\//.test(errore(() => doc.riempiDocumenti(capitale, 'it', fuori, () => true))),
          'un file fuori da /docs/ ferma la build');
 const conHtml = { ...elenco, guide: [{ ...elenco.guide[0], titolo: 'A <b>&</b> "B"' }, ...elenco.guide.slice(1)] };
-verifica(doc.riempiDocumenti(capitale, conHtml, () => true).includes('A &lt;b&gt;&amp;&lt;/b&gt; &quot;B&quot;'),
+verifica(doc.riempiDocumenti(capitale, 'it', conHtml, () => true).includes('A &lt;b&gt;&amp;&lt;/b&gt; &quot;B&quot;'),
          'i testi dell\'elenco entrano nella pagina come testo, non come HTML');
+
+// ---------------------------------------------------------------- i rimandi degli articoli ai capitoli
+const { trovaCapitolo } = modulo('capitoli.js');
+const articoli = [modulo('sito/guide/indice.js').GUIDE, modulo('sito/en/guides/indice.js').GUIDES]
+  .flatMap((r) => r.temi.flatMap((t) => t.articoli)).filter((g) => g.manuale);
+const persi = articoli.map((g) => errore(() => trovaCapitolo(g.manuale.guida, g.manuale.capitolo, elenco))).filter(Boolean);
+verifica(articoli.length === 24 && !persi.length, `i ${articoli.length} rimandi degli articoli trovano il loro capitolo`, persi.join(' / '));
+const pdf = [elenco.guidaUtente, ...elenco.guide];
+verifica(pdf.every((g) => Object.values(g.capitoli).every((p) => p >= 1 && p <= g.pagine)), 'ogni capitolo sta in una pagina del suo PDF');
+const spostata = { ...elenco, guidaUtente: { ...elenco.guidaUtente, capitoli: { '7.2 The kill-switch': 99, '7.3 Journal': 100, '8.1 Journal': 110 } } };
+const capitolo = trovaCapitolo('User guide', 'The kill-switch', spostata);
+verifica(capitolo.numero === '7.2' && capitolo.url === '/docs/lyra-user-guide.pdf#page=99', 'se la guida cambia, numero e pagina cambiano con lei');
+verifica(/compare 0 volte/.test(errore(() => trovaCapitolo('User guide', 'Retrainings', spostata)))
+         && /compare 2 volte/.test(errore(() => trovaCapitolo('User guide', 'Journal', spostata)))
+         && /compare 0 volte/.test(errore(() => trovaCapitolo('Altra guida', 'Journal', spostata))),
+         'un titolo che non c\'e\' piu\', o c\'e\' due volte, ferma la build');
 
 fs.rmSync(OUT, { recursive: true, force: true });
 console.log(`\n${ok} controlli superati, ${fallite.length} falliti`);

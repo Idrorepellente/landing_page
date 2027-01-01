@@ -2576,3 +2576,12 @@ html[data-tema="chiaro"] .btn.presto:not(:is(.rh,.st,.rs-dark:not(.rs-plans),.sc
 .doc-file .btn-link{min-height:40px}
 .doc-tutti .doc-meta{margin-top:-8px}
 .doc-nota{font-size:15px;line-height:1.45;color:var(--ink-3);max-width:58ch;text-wrap:pretty}
+
+/* v4.52 · il link alla stessa pagina nell'altra lingua (scritto da content/sito/landing.ts) */
+.cambia-lingua{letter-spacing:.06em;color:var(--ink-2);transition:color .2s}
+@media (hover:hover){.cambia-lingua:hover{color:var(--ink)}}
+.barra .cambia-lingua{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:44px;margin-left:4px;font-size:12.5px;font-weight:600;transition:opacity .25s var(--e-ui),color .2s}
+.barra.menu-aperto .cambia-lingua{opacity:0;pointer-events:none}
+.menu .fondo .cambia-lingua{display:grid;place-items:center;min-width:44px;min-height:44px;margin-right:auto;font-size:14px;font-weight:600;color:inherit}
+.menu .fondo .tema-btn:has(+ .cambia-lingua){margin-right:0}
+@media (max-width:860px){.barra .cambia-lingua{display:none}}

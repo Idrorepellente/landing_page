@@ -1,0 +1,39 @@
+/* Le guide (/guide, /guide/…): il resto dello stile è quello della landing (capital.css). */
+.g-testa{padding-bottom:clamp(32px,4vw,56px)}
+.g-testa .wk-t{max-width:20ch;font-size:clamp(36px,4.6vw,72px)}
+.g-risposta{margin-top:clamp(20px,2.4vw,32px);max-width:62ch;font-size:var(--t-lead);line-height:1.5;color:var(--ink);text-wrap:pretty}
+.g-data{margin-top:20px;font-size:var(--t-nota);color:var(--ink-3)}
+.g-corpo{display:grid;gap:clamp(32px,5vw,80px);grid-template-columns:minmax(0,1fr);padding-top:clamp(28px,3vw,48px);border-top:1px solid var(--riga-2)}
+.g-indice p{font-size:calc(13 * var(--px));font-weight:500;color:var(--ink-3);margin-bottom:10px}
+.g-indice ol{list-style:none;padding:0;display:grid;gap:2px}
+.g-indice a{display:inline-block;padding:7px 0;font-size:var(--t-nota);line-height:1.35;color:var(--ink-2)}
+.g-indice a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+@media (min-width:900px){
+  .g-corpo{grid-template-columns:minmax(0,3fr) minmax(0,8fr)}
+  .g-indice{position:sticky;top:calc(var(--sopra) + 24px);align-self:start}
+}
+.g-testo{min-width:0;max-width:720px;font-size:var(--t-lista);line-height:1.62;color:var(--ink-2)}
+.g-testo section{scroll-margin-top:calc(var(--sopra) + 16px)}
+.g-testo section+section{margin-top:clamp(40px,4.6vw,68px)}
+.g-testo h2{font-weight:400;font-size:clamp(25px,2.3vw,34px);line-height:1.15;letter-spacing:-.03em;color:var(--ink);margin-bottom:18px;text-wrap:balance}
+.g-testo h3{font-weight:500;font-size:1.06em;line-height:1.35;color:var(--ink);margin:26px 0 6px}
+.g-testo p+p,.g-testo p+:is(ul,ol),.g-testo :is(ul,ol)+p,.g-testo .g-tab+p{margin-top:16px}
+.g-testo :is(ul,ol){padding-left:1.25em;display:grid;gap:10px}
+.g-testo b{color:var(--ink);font-weight:600}
+.g-testo a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink-3);text-underline-offset:4px;text-decoration-thickness:1px}
+.g-testo a:hover{text-decoration-color:currentColor}
+.g-testo .formula{margin:18px 0;padding:16px 20px;border-radius:var(--r-tile);background:var(--piano);color:var(--ink);overflow-x:auto;font-variant-numeric:tabular-nums}
+.g-tab{margin:20px 0;overflow-x:auto}
+.g-tab table{width:100%;border-collapse:collapse;font-size:.94em;line-height:1.4;font-variant-numeric:tabular-nums}
+.g-tab :is(th,td){text-align:left;vertical-align:top;padding:12px 18px 12px 0;border-bottom:1px solid var(--riga-2)}
+.g-tab th{font-weight:500;color:var(--ink-3)}
+.g-tab td:first-child{color:var(--ink)}
+.g-prova{margin-top:22px;border-block:1px solid var(--riga-2)}
+.g-prova summary{cursor:pointer;padding:14px 0;color:var(--ink);font-weight:500}
+.g-prova>p{margin:14px 0 8px}
+.g-prova pre{margin:0 0 18px;padding:18px 20px;border-radius:var(--r-tile);background:var(--piano);color:var(--ink);overflow-x:auto;font:400 14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;tab-size:4}
+.g-dopo{padding-top:clamp(56px,6vw,96px)}
+.g-dopo .titolo{margin-bottom:22px}
+.g-elenco+.titolo{margin-top:clamp(48px,5vw,80px)}
+.g-elenco a.k:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+@media (max-width:699px){.g-elenco li{grid-template-columns:minmax(0,1fr)}}

@@ -1,6 +1,70 @@
 # Sito — aggiornamento del 1° gennaio 2027
 
-## Ultime modifiche (v4.41.6, 1° gennaio 2027)
+## Ultime modifiche (v4.52.1, 1° gennaio 2027)
+- **Due versioni in una.** La v4.52 (un indirizzo per ogni pagina, guide, confronti, inglese) era nata dalla v4.41, e intanto il sito pubblicato era arrivato alla v4.41.6, con la User guide e le guide nuove. Qui ci sono tutte e due, con le correzioni che seguono.
+- **Le guide citano i capitoli con il titolo.** Il numero e la pagina li legge `src/content/capitoli.ts` da `documenti.json`. Prima erano scritti a mano: con la User guide di 171 pagine, 16 link su 24 portavano al capitolo o alla pagina sbagliati. Un titolo che nella guida non c'è più ferma la build, e l'errore dice quale.
+- **Testi corretti, in italiano e in inglese**: che cosa fanno oggi i grafici di Lyra e gli avvisi sui prezzi, nel confronto con TradingView; i broker di QuantConnect, più di venti e non una quindicina; lo Sharpe deflazionato, che Lyra usa quando è l'agente a cercare la strategia e non in ogni verdetto; che cosa danno i piani a pagamento.
+- **La mappa del motore** si apre al suo posto (`/motore#map`): i pulsanti «Mappa del motore» portavano in cima alla pagina del motore. Quella pagina ora ha un solo titolo principale.
+- **Le sei cartelle da cancellare**: se in `src/app` restano `cookie`, `disclaimer`, `privacy`, `rischi`, `roadmap` o `termini`, la build si ferma e le elenca. Prima riusciva, e al posto delle pagine legali di oggi pubblicava quelle vecchie.
+- **IndexNow** risponde solo al cron di Vercel. Prima bastava aprire `/api/indexnow`, anche su una copia in locale, per mandare gli indirizzi a Bing.
+- **Pagine inglesi** senza le parole chiave in italiano nell'intestazione.
+- **Prove** (in locale): `npm run build` riuscito, senza traduzioni mancanti, `npm run lint` con gli stessi 3 avvisi di prima; tutte le prove di `prove/`, anche quelle con il database (documenti 20, cinque nuove: l'inglese e i capitoli); 63 pagine nella sitemap e tutti i link interni rispondono 200; 24 vecchi indirizzi, con e senza ancora, aperti in un browser portano alla pagina giusta; pagine guardate a 1440 e a 390 pixel; i venti codici Python delle guide danno i numeri scritti nel testo.
+- **Da fare**: cancella le sei cartelle, estrai lo zip nella cartella del sito, `npm run build`, pubblica. Niente sul database. Poi in Search Console: invia di nuovo la sitemap. Da qui in poi si parte da questa versione: gli zip dalla v4.42 alla v4.52, estratti sopra, toglierebbero queste correzioni. La v4.53 resta quella con iubenda e le statistiche accese.
+- File nuovo: `src/content/capitoli.ts`. Cambiati rispetto alla v4.52: `src/content/documenti.json` e `documenti.ts`, `src/content/sito/landing.ts`, `src/content/sito/guide/` e `en/guides/` (i rimandi), `src/content/sito/confronti/` e `en/comparisons/`, `src/lib/guide/markup.ts`, `src/lib/seo/metadati.ts`, `src/app/[pagina]/page.tsx`, `src/app/api/indexnow/route.ts`, `next.config.mjs`, `prove/prova-documenti.mjs`, `MODIFICHE_SITO.md`. L'elenco dei capitoli lo scrive `strumenti/documenti-sito.py`, nel repository della documentazione.
+
+## Modifiche precedenti (v4.52, 29 dicembre)
+- **Il sito anche in inglese**, sotto `/en`: 13 pagine, le 12 guide e i 4 confronti con i loro indici. Un pulsante «EN» / «IT» nell'intestazione, nel menu e nel piè di pagina porta alla stessa pagina nell'altra lingua. Il sito italiano non cambia testo né indirizzi.
+- **Per Google**: ogni coppia di pagine dichiara l'altra (hreflang, nelle pagine e nella sitemap); titoli, descrizioni e dati strutturati in inglese.
+- **Restano in italiano**: termini, privacy, cookie, disclaimer e rischi, e le email che il sito manda a chi si iscrive alla beta.
+- **Come si aggiorna**: il markup è uno solo, `src/content/capital.html`. Le frasi inglesi stanno in `src/content/sito/en/testi/<vista>.json`, «italiano»: «inglese». Se si cambia una frase italiana e manca la traduzione, la pagina inglese la mostra in italiano e `npm run build` lo segnala con «[inglese] manca la traduzione». Guide e confronti inglesi sono file a parte, in `src/content/sito/en/guides/` e `comparisons/`.
+- **Prove** (in locale): `npm run build` riuscito; 63 pagine nella sitemap e tutti i link interni rispondono 200; hreflang reciproci; le 31 pagine inglesi senza testo italiano e dentro lo schermo a 1440 e a 390 pixel; modulo della beta provato con risposte simulate; il codice Python delle guide inglesi dà gli stessi numeri di quelle italiane.
+- **Da fare**: usa questo zip al posto di quelli dalla v4.42 alla v4.50. È cumulativo; i passi sono quelli scritti sotto la v4.43. Banner e statistiche qui sono spenti: quando iubenda è completo si passa alla v4.53.
+
+## Modifiche precedenti (v4.50, 29 dicembre)
+- **Due guide nuove**, le più cercate in Italia: `/guide/backtest` (1.300 ricerche al mese) e `/guide/drawdown` (1.000). Aprono l'indice delle guide, nel nuovo gruppo «Le basi», e hanno ciascuna un esempio rifacibile in Python.
+- **IndexNow**: il giorno dopo ogni pubblicazione il sito segnala da solo a Bing e agli altri motori che aderiscono le pagine cambiate. Lo fa un cron di Vercel, una volta al giorno (`vercel.json`, `/api/indexnow`). Google non usa IndexNow: per Google resta la sitemap.
+- **Banner dei cookie e statistiche spenti** in questa versione: si può pubblicare senza aspettare iubenda. Quando iubenda è completo si passa alla v4.51.
+- **Da fare**: usa questo zip al posto di quelli dalla v4.42 alla v4.46. È cumulativo; i passi sono quelli scritti sotto la v4.43.
+
+## Modifiche precedenti (v4.46, 29 dicembre)
+- **Titoli per Google** dei quattro confronti e della guida sullo Sharpe riscritti con i volumi di ricerca veri: in Italia si cerca il nome dello strumento (QuantConnect 480 al mese, StrategyQuant 210), quasi mai «alternativa a…».
+- **Da fare**: usa questo zip al posto di quelli dalla v4.42 alla v4.45. È cumulativo; i passi sono quelli scritti sotto la v4.43.
+
+## Modifiche precedenti (v4.45, 29 dicembre)
+- **Quattro confronti** e la loro pagina indice, `/confronti`: QuantConnect, StrategyQuant, TradingView, Backtrader. Prezzi e funzioni verificati il 29 dicembre 2026, con le fonti in fondo a ogni pagina. Se un prezzo cambia, si corregge nel file del confronto e si aggiorna la data `aggiornata`.
+- **Link ai confronti** nel menu e nel piè di pagina, accanto alle guide; confronti nella sitemap.
+- **Banner dei cookie e Tag Manager pronti ma spenti**: si accendono scrivendo i due codici in `src/lib/misurazione.ts`. Finché manca quello di iubenda non si carica nulla.
+- **Codice**: guide e confronti usano le stesse pagine (`src/components/PaginaRaccolta.tsx`, `src/content/sito/raccolta.ts`).
+- **Da fare**: usa questo zip al posto di quelli dalla v4.42 alla v4.44. È cumulativo; i passi sono quelli scritti sotto la v4.43.
+
+## Modifiche precedenti (v4.44, 29 dicembre)
+- **I profili LinkedIn dei tre fondatori** restano: li ha aggiunti `9c01bf8` il 28 dicembre in `public/landing/landing.js`, dopo la preparazione della v4.43, che li avrebbe cancellati.
+- **Da fare**: usa questo zip al posto di quelli della v4.42 e della v4.43. È cumulativo; i passi sono quelli scritti sotto la v4.43.
+- File: `public/landing/landing.js`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.43, 28 dicembre)
+- **Dieci guide nuove** e la loro pagina indice, `/guide`: look-ahead bias, survivorship bias, dividendi e prezzi rettificati, overfitting, walk-forward, Monte Carlo, Sharpe deflazionato, criterio di Kelly, Black-Litterman, backtest con MetaTrader 5. Partono dalla User guide e rimandano alla pagina giusta del PDF.
+- **Esempi rifacibili**: otto guide hanno una simulazione, con il codice Python in `src/content/sito/guide/prove/`. I numeri del testo sono quelli che il codice stampa.
+- **Dati strutturati** di ogni guida (articolo e briciole di pane) e guide nella sitemap, con la data vera dell'ultima modifica.
+- **Link alle guide** nel menu, nel piè di pagina e in fondo a `/protocollo`.
+- **Titolo delle pagine**: su alcune, dopo il caricamento, `landing.js` rimetteva quello corto («Lyra Capital», «Roadmap · Lyra Capital»). Ora resta quello scritto per Google.
+- **Per aggiungere una guida**: un file in `src/content/sito/guide/` e una riga in `indice.ts`. Un rimando a una guida che non esiste ferma il build.
+- **Prove** (in locale): `npm run build` riuscito, `npm run lint` con gli stessi 3 avvisi di prima; 27 pagine della sitemap e tutti i link interni rispondono 200; nessuna guida esce dallo schermo a 390 pixel; gli otto codici eseguiti.
+- **Da fare**: lo zip è cumulativo e contiene anche la v4.42. Estrailo nella cartella del sito, cancella `src/app/cookie`, `disclaimer`, `privacy`, `rischi`, `roadmap` e `termini` (se non l'hai già fatto con la v4.42), `npm run build`, pubblica. Niente sul database. Poi in Search Console: invia di nuovo la sitemap.
+- File nuovi: `src/content/sito/guide/`, `src/lib/guide/markup.ts`, `src/lib/seo/datiGuide.ts`, `src/components/DocumentoLanding.tsx`, `src/app/guide/`. Cambiati: `src/components/PaginaLanding.tsx`, `src/content/sito/landing.ts`, `src/lib/seo/datiStrutturati.ts`, `src/lib/seo/metadati.ts`, `src/app/sitemap.ts`, `src/content/capital.html`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.42, 27 dicembre)
+- **Ogni pagina ha il suo indirizzo.** Le viste della home (#platform, #pricing…) diventano pagine vere: `/piattaforma`, `/motore` (motore e mappa insieme), `/protocollo`, `/capitale`, `/gestori`, `/dati`, `/prezzi`, `/roadmap`, `/community`, `/chi-siamo`, `/domande-frequenti`, `/documentazione`, `/termini`, `/privacy`, `/cookie`, `/disclaimer`, `/rischi`. Prima Google vedeva una pagina sola.
+- **Il testo non cambia**: le pagine nascono da `capital.html` com'è, al build (`src/content/sito/landing.ts`); ogni pagina riceve la cornice (intestazione, menu, piè di pagina, modulo della beta) e le sole viste sue. Il testo di ogni vista è identico a quello di prima, verificato vista per vista.
+- **Ogni pagina ha titolo, descrizione e canonical** (`src/content/sito/pagine.ts`) e i dati strutturati per Google e le AI: chi è Lyra Capital, che cos'è l'app, dove sta la pagina (`src/lib/seo/datiStrutturati.ts`). `/gestori` e `/community` sono in noindex finché non sono pronte.
+- **I vecchi link funzionano**: `/#pricing`, `/#prezzi` e le altre ancore portano alla pagina giusta (`landing.js`); `/pricing`, `/team`, `/docs`, `/faq` e gli altri vecchi indirizzi portano alla pagina con un 301 (`next.config.mjs`). Un link alla pagina in cui si è riporta in cima, come prima.
+- **Sitemap** con tutte le pagine da indicizzare (`src/app/sitemap.ts`).
+- **Tolte** le cartelle `src/app/cookie`, `disclaimer`, `privacy`, `rischi`, `roadmap`, `termini`: non si raggiungevano (i redirect le scavalcavano) e ora andrebbero in conflitto con le pagine nuove.
+- **Prove** (in locale): `npm run build` riuscito, `npm run lint` con gli stessi 3 avvisi di prima; tutte le 18 pagine rispondono 200 con la loro vista e il loro canonical; i vecchi indirizzi rispondono con il redirect; home, prezzi e motore guardati in Chrome.
+- **Da fare**: estrai lo zip nella cartella del sito, cancella le sei cartelle elencate sopra, `npm run build`, pubblica. Niente sul database. Poi in Search Console: invia di nuovo la sitemap.
+- File nuovi: `src/content/sito/pagine.ts`, `src/content/sito/landing.ts`, `src/components/PaginaLanding.tsx`, `src/lib/seo/datiStrutturati.ts`, `src/lib/seo/metadati.ts`, `src/app/[pagina]/page.tsx`. Cambiati: `src/app/page.tsx`, `src/app/sitemap.ts`, `next.config.mjs`, `public/landing/landing.js`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.41.6, 1° gennaio 2027)
 - **La User guide** (171 pagine, erano 156) racconta l'app di oggi, fino all'aggiornamento 104. Due capitoli nuovi: «View», prima una parte di Streams, con i disegni e le loro impostazioni, il Volume Profile, gli allarmi sui prezzi, la compravendita a mano sul conto demo o con MetaTrader 5, gli indicatori che leggono le categorie di dati e i disegni a un posto fisso; e «Notes», i fogli di appunti. Nei capitoli di prima: quale parte della storia conta in un backtest, le etichette delle strategie, la leva e gli orari dei mercati nel live, le sezioni di Config, gli aggiornamenti che si installano all'avvio. 101 schermate, 11 nuove e 90 rifatte.
 - **Le altre guide**, i Markdown, lo zip dell'agente e il controllo del codice non cambiano rispetto alla v4.41.5.
 - **Prove** (in locale): documenti 15, controllo del codice 63, `npm run lint` senza errori, `npm run build` riuscito.

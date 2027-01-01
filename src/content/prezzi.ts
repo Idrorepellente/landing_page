@@ -24,11 +24,18 @@
  * ferma che una pagina che promette una cosa e un checkout che ne fa pagare
  * un'altra.
  */
+import type { Lingua } from './sito/lingua';
 import { CATALOGO, pianoDelCatalogo, type PianoCatalogo } from '@/lib/catalogo';
 
-const PAROLE: Record<number, string> = {
-  2: 'due', 3: 'tre', 4: 'quattro', 5: 'cinque', 6: 'sei', 7: 'sette',
-  8: 'otto', 9: 'nove', 10: 'dieci', 11: 'undici', 12: 'dodici',
+const PAROLE: Record<Lingua, Record<number, string>> = {
+  it: {
+    2: 'due', 3: 'tre', 4: 'quattro', 5: 'cinque', 6: 'sei', 7: 'sette',
+    8: 'otto', 9: 'nove', 10: 'dieci', 11: 'undici', 12: 'dodici',
+  },
+  en: {
+    2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven',
+    8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve',
+  },
 };
 
 class ErroreCatalogo extends Error {
@@ -38,16 +45,17 @@ class ErroreCatalogo extends Error {
   }
 }
 
-/** Euro all'italiana: 1490 -> «1.490», 4950 centesimi -> «49,50». */
-export function euro(cents: number): string {
+/** Euro come si scrivono in ogni lingua: 1490 -> «1.490» o «1,490», 4950 centesimi -> «49,50» o «49.50». */
+export function euro(cents: number, lingua: Lingua = 'it'): string {
+  const [migliaio, decimale] = lingua === 'en' ? [',', '.'] : ['.', ','];
   const intero = Math.floor(cents / 100);
   const resto = cents % 100;
-  const migliaia = String(intero).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return resto ? `${migliaia},${String(resto).padStart(2, '0')}` : migliaia;
+  const migliaia = String(intero).replace(/\B(?=(\d{3})+(?!\d))/g, migliaio);
+  return resto ? `${migliaia}${decimale}${String(resto).padStart(2, '0')}` : migliaia;
 }
 
-function parole(n: number, cosa: string): string {
-  const p = PAROLE[n];
+function parole(n: number, cosa: string, lingua: Lingua): string {
+  const p = PAROLE[lingua][n];
   if (!p) throw new ErroreCatalogo(`${cosa} vale ${n}: la pagina lo scrive in lettere e al plurale, `
                                    + 'quindi la frase va riscritta a mano.');
   return p;
@@ -132,17 +140,17 @@ function controllaFatti(): void {
   }
 }
 
-function prezzo(p: PianoCatalogo, periodo: string): string {
+function prezzo(p: PianoCatalogo, periodo: string, lingua: Lingua): string {
   if (periodo === 'mese') {
     if (!p.monthlyCents) throw new ErroreCatalogo(`${p.name} non ha un prezzo mensile.`);
-    return euro(p.monthlyCents);
+    return euro(p.monthlyCents, lingua);
   }
-  if (periodo === 'anno') return euro(p.annualCents);
+  if (periodo === 'anno') return euro(p.annualCents, lingua);
   throw new ErroreCatalogo(`periodo sconosciuto «${periodo}».`);
 }
 
 /** Riempie i segnaposto dei prezzi di un pezzo di pagina. */
-export function riempiPrezzi(html: string): string {
+export function riempiPrezzi(html: string, lingua: Lingua = 'it'): string {
   controllaFatti();
   const pagati = mesiPagati();
   const prova = mesiProva();
@@ -155,7 +163,7 @@ export function riempiPrezzi(html: string): string {
     switch (pezzi[0]) {
       case 'prezzo':
         if (inLettere || pezzi.length !== 3) throw new ErroreCatalogo(`segnaposto «${chiave}».`);
-        return prezzo(pianoDelCatalogo(pezzi[1]), pezzi[2]);
+        return prezzo(pianoDelCatalogo(pezzi[1]), pezzi[2], lingua);
       case 'annuale':
         if (pezzi[1] === 'mesi-pagati') n = pagati;
         else if (pezzi[1] === 'mesi-gratis') n = 12 - pagati;
@@ -183,7 +191,7 @@ export function riempiPrezzi(html: string): string {
       default:
         throw new ErroreCatalogo(`segnaposto sconosciuto «${chiave}».`);
     }
-    testo = inLettere ? parole(n, chiave) : String(n);
+    testo = inLettere ? parole(n, chiave, lingua) : String(n);
     return testo;
   });
   return fuori;
