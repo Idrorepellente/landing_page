@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const deflatedSharpeRatio: Guida = {
-  slug: 'deflated-sharpe-ratio', originale: 'sharpe-ratio-deflazionato',
+  slug: 'deflated-sharpe-ratio',
   nome: 'Deflated Sharpe ratio',
   titolo: 'Deflated Sharpe ratio: formula, example and Python code · Lyra Capital',
   descrizione: 'The Sharpe ratio measures return per unit of risk. The deflated Sharpe ratio corrects it for the number of trials: formula, Python code and an example with numbers.',

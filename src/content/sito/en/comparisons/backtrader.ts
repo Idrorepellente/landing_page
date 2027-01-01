@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const backtrader: Guida = {
-  slug: 'backtrader', originale: 'backtrader',
+  slug: 'backtrader',
   nome: 'Lyra and Backtrader',
   titolo: 'Backtrader: is it still maintained? Comparison with Lyra · Lyra Capital',
   descrizione: 'Backtrader is a free, open source Python library whose latest version dates from April 2023. What it still does well, what you have to write yourself and when Lyra makes sense.',

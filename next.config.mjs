@@ -1,3 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { redirectDellaLingua } from './src/lib/seo/linguaDelBrowser.mjs';
+
+/** «Indirizzo italiano»: «indirizzo inglese» della stessa pagina. */
+const INDIRIZZI = JSON.parse(readFileSync(new URL('./src/content/sito/indirizzi.json', import.meta.url), 'utf8'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -63,6 +69,8 @@ const nextConfig = {
       { source: '/docs',                   destination: '/documentazione',    permanent: true },
       { source: '/marketplace/grazie',     destination: '/marketplace/thank-you', permanent: true },
       { source: '/marketplace/venditore',  destination: '/marketplace/seller',    permanent: true },
+
+      ...redirectDellaLingua(INDIRIZZI),
     ];
   },
 };

@@ -1,5 +1,5 @@
 import { html as completa } from '@/content/capital';
-import { inInglese, traduzioniDi } from './indirizzi';
+import { inInglese } from './indirizzi';
 import type { Lingua } from './lingua';
 import { PAGINE, paginaDiVista, type Pagina } from './pagine';
 import { PAGINE_EN } from './pagineEn';
@@ -17,7 +17,7 @@ import { PAGINE_EN } from './pagineEn';
  * I link che restano ancore (`#beta`, `#main`, `#` dei segnaposto) non cambiano.
  *
  * Le pagine inglesi si fanno allo stesso modo dal markup tradotto, con i link
- * verso le pagine inglesi. `<!--@LINGUA-->` diventa il link all'altra lingua.
+ * verso le pagine inglesi.
  */
 
 const APRE = /<section class="pagina" data-route="([^"]+)"[^>]*>/g;
@@ -75,29 +75,23 @@ function destinazione(ancora: string, lingua: Lingua, corrente?: Pagina): string
   return pagina.percorso + '#' + ancora;
 }
 
+/** Lo stesso punto della pagina inglese, se la pagina c'è anche in inglese. */
+const versoInglese = (dove: string): string => dove.replace(/^[^#]+/, (percorso) => inInglese(percorso) ?? percorso);
+
 function riscriviLink(markup: string, lingua: Lingua, corrente?: Pagina): string {
   const conPagine = markup.replace(/href="#([^"]+)"/g, (tutto, ancora: string) => {
     const dove = destinazione(ancora, lingua, corrente);
     return dove ? `href="${dove}"` : tutto;
   });
   if (lingua === 'it') return conPagine;
-  return conPagine.replace(/href="(\/[^"#]*)(#[^"]*)?"/g, (_, percorso: string, ancora = '') => `href="${inInglese(percorso) ?? percorso}${ancora}"`);
+  return conPagine.replace(/href="(\/[^"]*)"/g, (_, dove: string) => `href="${versoInglese(dove)}"`);
 }
 
-/** Il link alla stessa pagina nell'altra lingua; alla home inglese, dalle pagine che ci sono solo in italiano. */
-function cambiaLingua(percorso: string, lingua: Lingua): string {
-  const traduzioni = traduzioniDi(percorso);
-  return lingua === 'en'
-    ? `<a class="cambia-lingua" href="${traduzioni?.it ?? '/'}" hreflang="it" lang="it" aria-label="Versione italiana">IT</a>`
-    : `<a class="cambia-lingua" href="${traduzioni?.en ?? '/en'}" hreflang="en" lang="en" aria-label="English version">EN</a>`;
-}
-
-/** Cornice intorno a delle viste, con i link e il cambio di lingua a posto. */
-function componi(viste: string, lingua: Lingua, percorso: string, pagina?: Pagina): string {
+/** Cornice intorno a delle viste, con i link a posto. */
+function componi(viste: string, lingua: Lingua, pagina?: Pagina): string {
   const { prima, dopo } = DIVISO[lingua];
-  const link = cambiaLingua(percorso, lingua);
-  const conLink = (s: string) => riscriviLink(s, lingua, pagina).replaceAll('<!--@LINGUA-->', link);
-  return conLink(prima) + (pagina ? riscriviLink(viste, lingua, pagina) : viste) + conLink(dopo);
+  const conLink = (s: string) => riscriviLink(s, lingua, pagina);
+  return conLink(prima) + (pagina ? conLink(viste) : viste) + conLink(dopo);
 }
 
 /** Le viste di una pagina sono visibili da subito: nessun `hidden`. */
@@ -120,25 +114,26 @@ export function markupDi(pagina: Pagina): string {
     const pronta = conTitolo(visibile(m), pagina);
     return i ? comeSeguito(pronta, v) : pronta;
   });
-  return componi(viste.join('\n'), lingua, pagina.percorso, pagina);
+  return componi(viste.join('\n'), lingua, pagina);
 }
 
 /** La cornice della landing intorno a una vista che non sta in capital.html (le guide). */
-export const conCornice = (vista: string, percorso: string, lingua: Lingua = 'it'): string => componi(vista, lingua, percorso);
+export const conCornice = (vista: string, lingua: Lingua = 'it'): string => componi(vista, lingua);
 
 /**
  * Per i vecchi link con l'ancora (`lyra-capital.it/#pricing`, già condivisi o
  * nei segnalibri): ancora → indirizzo. landing.js lo legge e porta alla
- * pagina giusta. Solo le viste e gli id a cui puntano i link del sito.
+ * pagina giusta. Solo le viste e gli id a cui puntano i link del sito. Anche
+ * per la home inglese, dove quei link arrivano con un browser in inglese.
  */
-export const VECCHIE_ANCORE: Record<string, string> = (() => {
+export const VECCHIE_ANCORE: Record<Lingua, Record<string, string>> = (() => {
   const mappa: Record<string, string> = {};
   for (const [vista] of DIVISO.it.viste) { const p = paginaDiVista(vista); if (p && p.percorso !== '/') mappa[vista] = indirizzoDi(p, vista); }
   for (const m of completa.it.matchAll(/href="#([^"]+)"/g)) {
     const vista = VISTA_DI_ID.get(m[1]), p = vista && paginaDiVista(vista);
     if (p && p.percorso !== '/') mappa[m[1]] = p.percorso + '#' + m[1];
   }
-  return mappa;
+  return { it: mappa, en: Object.fromEntries(Object.entries(mappa).map(([ancora, dove]) => [ancora, versoInglese(dove)])) };
 })();
 
 /* Ogni vista deve stare in una pagina, e ogni pagina deve avere le sue viste:

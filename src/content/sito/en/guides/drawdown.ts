@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const drawdown: Guida = {
-  slug: 'drawdown', originale: 'drawdown',
+  slug: 'drawdown',
   nome: 'Drawdown',
   titolo: 'Drawdown: meaning, calculation and recovery · Lyra Capital',
   descrizione: 'Drawdown is the loss from the last peak. How to calculate maximum drawdown, how much you have to gain to recover, and why the future one will probably be worse.',

@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const monteCarloSimulation: Guida = {
-  slug: 'monte-carlo-simulation', originale: 'monte-carlo-backtest',
+  slug: 'monte-carlo-simulation',
   nome: 'Monte Carlo simulation',
   titolo: 'Monte Carlo simulation for trading strategies: a practical guide · Lyra Capital',
   descrizione: 'Monte Carlo simulation reshuffles a backtest\'s returns to see how many other histories were possible. Why to use blocks, Python code and mistakes to avoid.',

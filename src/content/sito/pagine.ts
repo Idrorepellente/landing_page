@@ -19,8 +19,6 @@ export interface Pagina {
   percorso: string;
   /** Italiano, se manca. */
   lingua?: Lingua;
-  /** Per una pagina inglese: l'indirizzo di quella italiana. */
-  originale?: string;
   sezioni: string[];
   titolo: string;
   descrizione: string;

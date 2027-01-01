@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const tradingview: Guida = {
-  slug: 'tradingview', originale: 'tradingview',
+  slug: 'tradingview',
   nome: 'Lyra and TradingView',
   titolo: 'TradingView backtesting: limits, pricing and an alternative · Lyra Capital',
   descrizione: 'How many bars a TradingView backtest uses, which plan you need for Deep Backtesting and when a validation tool like Lyra makes sense. With official sources.',

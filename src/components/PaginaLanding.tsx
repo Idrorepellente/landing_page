@@ -11,7 +11,7 @@ export default function PaginaLanding({ pagina }: { pagina: Pagina }) {
       percorso={pagina.percorso}
       markup={markupDi(pagina)}
       dati={datiStrutturati(pagina)}
-      ancore={pagina.percorso === '/' ? VECCHIE_ANCORE : undefined}
+      ancore={pagina.sezioni.includes('home') ? VECCHIE_ANCORE[pagina.lingua ?? 'it'] : undefined}
     />
   );
 }

@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const metatrader5Backtesting: Guida = {
-  slug: 'metatrader-5-backtesting', originale: 'backtest-metatrader-5',
+  slug: 'metatrader-5-backtesting',
   nome: 'MetaTrader 5 backtesting',
   titolo: 'MetaTrader 5 backtesting: settings and mistakes to avoid · Lyra Capital',
   descrizione: 'How to run a reliable backtest with the MetaTrader 5 Strategy Tester: which tick model to choose, forward testing, commissions and delays, and why live is different.',

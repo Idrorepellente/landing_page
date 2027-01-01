@@ -2,8 +2,6 @@
 export interface Guida {
   /** Ultimo pezzo dell'indirizzo: /guide/<slug>, /confronti/<slug>. */
   slug: string;
-  /** Per un articolo inglese: lo slug di quello italiano. */
-  originale?: string;
   /** Nome breve: briciole di pane, elenco delle guide, link fra guide. */
   nome: string;
   titolo: string;

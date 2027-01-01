@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const backtestOverfitting: Guida = {
-  slug: 'backtest-overfitting', originale: 'overfitting-backtest',
+  slug: 'backtest-overfitting',
   nome: 'Backtest overfitting',
   titolo: 'Backtest overfitting: how to spot it before you go live · Lyra Capital',
   descrizione: 'An overfitted strategy has learned the noise of the past. How much Sharpe you find by pure luck trying 10, 100 or 1,000 variants, and how to protect yourself.',

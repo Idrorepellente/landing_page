@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const adjustedCloseDividends: Guida = {
-  slug: 'adjusted-close-dividends', originale: 'dividendi-prezzi-rettificati',
+  slug: 'adjusted-close-dividends',
   nome: 'Adjusted close and dividends',
   titolo: 'Adjusted close and dividends in backtesting · Lyra Capital',
   descrizione: 'What the adjusted close is, why adjusting only the close distorts a backtest and how to adjust the whole bar. With a real case: a Sharpe of 0.97 that read 0.45.',

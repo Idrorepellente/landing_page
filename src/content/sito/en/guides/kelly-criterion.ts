@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const kellyCriterion: Guida = {
-  slug: 'kelly-criterion', originale: 'criterio-di-kelly',
+  slug: 'kelly-criterion',
   nome: 'Kelly criterion',
   titolo: 'Kelly criterion in trading: formula, example and risks · Lyra Capital',
   descrizione: 'The Kelly criterion tells you how much capital to risk to grow an account as fast as possible. Formula, a 20-year simulation and why people use half Kelly.',

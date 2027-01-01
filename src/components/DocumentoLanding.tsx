@@ -11,7 +11,7 @@ interface Props {
   dati: string;
   /** Stile in più, oltre a capital.css. */
   stile?: string;
-  /** Solo per la home: vecchie ancore → indirizzi. */
+  /** Solo per le due home: vecchie ancore → indirizzi. */
   ancore?: Record<string, string>;
 }
 

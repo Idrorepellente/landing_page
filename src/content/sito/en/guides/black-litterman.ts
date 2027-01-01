@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const blackLitterman: Guida = {
-  slug: 'black-litterman', originale: 'black-litterman',
+  slug: 'black-litterman',
   nome: 'Black-Litterman',
   titolo: 'The Black-Litterman model explained with a Python example · Lyra Capital',
   descrizione: 'The Black-Litterman model starts from market weights and shifts them toward your views, in proportion to how sure you are. Formula, a three-asset example and Python code.',

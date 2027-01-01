@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const backtesting: Guida = {
-  slug: 'backtesting', originale: 'backtest',
+  slug: 'backtesting',
   nome: 'Backtesting',
   titolo: 'Backtesting: what it is, how to do it and when to trust it · Lyra Capital',
   descrizione: 'A backtest applies a strategy\'s rules to past prices to see how it would have done. How to run one in six steps, which numbers to read and how much costs matter.',

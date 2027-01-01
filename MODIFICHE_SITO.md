@@ -1,6 +1,18 @@
 # Sito — aggiornamento del 1° gennaio 2027
 
-## Ultime modifiche (v4.52.1, 1° gennaio 2027)
+## Ultime modifiche (v4.52.2, 1° gennaio 2027)
+- **Via il pulsante «EN» / «IT»** dall'intestazione, dal menu e dal piè di pagina: la versione la sceglie la lingua del browser. Chi ha il browser in italiano vede l'italiano, tutti gli altri l'inglese, su qualunque pagina arrivino (conta la prima lingua dell'elenco).
+- **Come funziona**: sono redirect temporanei che Vercel applica prima di leggere la pagina, senza eseguire una funzione. Le regole stanno in `src/lib/seo/linguaDelBrowser.mjs`, le coppie di indirizzi in `src/content/sito/indirizzi.json`.
+- **Chi resta sulla pagina che ha chiesto**: Google, gli altri motori e le anteprime dei link, che così vedono tutte e due le versioni; chi arriva da una ricerca, perché il risultato è già nella lingua giusta; chi si muove dentro il sito. Le pagine legali ci sono solo in italiano: da lì i link tornano alla lingua del browser.
+- **Per Google**, a chi non cerca né in italiano né in inglese si propone la versione inglese (`x-default`), come fa il sito.
+- **I vecchi link con l'ancora** (`/#pricing`) funzionano anche con un browser in inglese: portano alla pagina inglese.
+- **Per aggiungere una pagina o una guida inglese**: oltre al suo file, una riga «italiano»: «inglese» in `indirizzi.json`. Il campo `originale` non c'è più. Se la riga manca, o una delle due pagine non esiste, la build si ferma e lo dice.
+- **Per vedere l'altra versione** si cambia la lingua del browser. Lo stesso vale in locale e per gli strumenti che misurano le pagine con un browser in inglese, come PageSpeed: ricevono la versione inglese.
+- **Prove** (in locale): `npm run build` riuscito, `npm run lint` con gli stessi 3 avvisi di prima; `prove/prova-lingua.mjs`, nuova, 30 controlli su tutte le 31 coppie di pagine; le altre prove di `prove/`; 15 percorsi in un browser vero, in italiano, inglese e tedesco; 63 pagine della sitemap e tutti i link interni rispondono 200.
+- **Da fare**: estrai lo zip nella cartella del sito, `npm run build`, pubblica. Nessun file da cancellare, niente sul database.
+- File nuovi: `src/lib/seo/linguaDelBrowser.mjs`, `src/content/sito/indirizzi.json`, `prove/prova-lingua.mjs`. Cambiati: `next.config.mjs`, `src/content/sito/indirizzi.ts`, `landing.ts`, `pagine.ts` e `pagineEn.ts`, `src/content/sito/guide/tipi.ts`, `src/content/sito/en/guides/` e `comparisons/`, `src/content/capital.html` e `capital.css`, `src/components/` (`PaginaLanding.tsx`, `PaginaRaccolta.tsx`, `DocumentoLanding.tsx`), `src/lib/seo/metadati.ts`, `src/app/sitemap.ts`, `MODIFICHE_SITO.md`.
+
+## Modifiche precedenti (v4.52.1, 1° gennaio 2027)
 - **Due versioni in una.** La v4.52 (un indirizzo per ogni pagina, guide, confronti, inglese) era nata dalla v4.41, e intanto il sito pubblicato era arrivato alla v4.41.6, con la User guide e le guide nuove. Qui ci sono tutte e due, con le correzioni che seguono.
 - **Le guide citano i capitoli con il titolo.** Il numero e la pagina li legge `src/content/capitoli.ts` da `documenti.json`. Prima erano scritti a mano: con la User guide di 171 pagine, 16 link su 24 portavano al capitolo o alla pagina sbagliati. Un titolo che nella guida non c'è più ferma la build, e l'errore dice quale.
 - **Testi corretti, in italiano e in inglese**: che cosa fanno oggi i grafici di Lyra e gli avvisi sui prezzi, nel confronto con TradingView; i broker di QuantConnect, più di venti e non una quindicina; lo Sharpe deflazionato, che Lyra usa quando è l'agente a cercare la strategia e non in ogni verdetto; che cosa danno i piani a pagamento.

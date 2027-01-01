@@ -13,7 +13,7 @@ const SITO = 'https://www.lyra-capital.it';
 /** Le due lingue della stessa pagina, se ci sono. */
 const lingue = (percorso: string) => {
   const t = traduzioniDi(percorso);
-  return t && { languages: { it: SITO + t.it, en: SITO + t.en, 'x-default': SITO + t.it } };
+  return t && { languages: { it: SITO + t.it, en: SITO + t.en, 'x-default': SITO + t.en } };
 };
 
 // v4.42 · ogni pagina ha il suo indirizzo: in sitemap le pagine da indicizzare,

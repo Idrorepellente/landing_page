@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const lookAheadBias: Guida = {
-  slug: 'look-ahead-bias', originale: 'look-ahead-bias',
+  slug: 'look-ahead-bias',
   nome: 'Look-ahead bias',
   titolo: 'Look-ahead bias: what it is, how to find it and avoid it · Lyra Capital',
   descrizione: 'Look-ahead bias is the use, in a backtest, of data that did not exist yet on that day. A test on random prices, the most common mistakes and the checks that find it.',

@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const quantconnect: Guida = {
-  slug: 'quantconnect', originale: 'quantconnect',
+  slug: 'quantconnect',
   nome: 'Lyra and QuantConnect',
   titolo: 'QuantConnect: pricing, limits and comparison with Lyra · Lyra Capital',
   descrizione: 'QuantConnect works in the cloud with US stock data included; Lyra runs on your computer with your own data. Pricing, validation, brokers and when each one makes sense.',

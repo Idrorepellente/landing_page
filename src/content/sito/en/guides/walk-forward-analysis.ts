@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const walkForwardAnalysis: Guida = {
-  slug: 'walk-forward-analysis', originale: 'walk-forward',
+  slug: 'walk-forward-analysis',
   nome: 'Walk-forward analysis',
   titolo: 'Walk-forward analysis: what it is and how to read it · Lyra Capital',
   descrizione: 'Walk-forward analysis chooses parameters on one window and measures them on the next, repeating along the history. How to set it up, an example with numbers and its limits.',

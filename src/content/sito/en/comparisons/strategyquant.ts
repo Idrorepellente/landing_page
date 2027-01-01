@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const strategyquant: Guida = {
-  slug: 'strategyquant', originale: 'strategyquant',
+  slug: 'strategyquant',
   nome: 'Lyra and StrategyQuant',
   titolo: 'StrategyQuant X: pricing, licenses and comparison with Lyra · Lyra Capital',
   descrizione: 'StrategyQuant X generates strategies and exports them to MetaTrader and TradeStation, from $1,290. Lyra is free and starts from your idea. Pricing, robustness tests and differences.',

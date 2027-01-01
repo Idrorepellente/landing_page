@@ -1,7 +1,7 @@
 import type { Guida } from '../../guide/tipi';
 
 export const survivorshipBias: Guida = {
-  slug: 'survivorship-bias', originale: 'survivorship-bias',
+  slug: 'survivorship-bias',
   nome: 'Survivorship bias',
   titolo: 'Survivorship bias: what it is and how much it distorts a backtest · Lyra Capital',
   descrizione: 'Survivorship bias comes from studying only those who survived. In backtests it means testing today\'s stocks on the past: an example with numbers and how to fix it.',
