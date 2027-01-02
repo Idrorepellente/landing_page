@@ -1,0 +1,115 @@
+/* ============================================================================
+   fondamenta.css — i valori da cui parte tutto il sito: colori, corpi, misure.
+
+   Un carattere solo (Geist, lo stesso dell'app), un colore solo (il ciano
+   dell'app) e due temi con gli stessi valori dell'app: chi guarda lo schermo
+   del portatile e chi guarda la pagina intorno vede la stessa cosa.
+   Il colore dice dove si agisce (un pulsante, un link, il fuoco) e basta.
+   ============================================================================ */
+:root {
+  color-scheme: dark;
+  --fondo: #0d1013;
+  --piano: #14181c;
+  --incavo: #1a1f24;
+  --riga: rgba(255, 255, 255, .09);
+  --riga-forte: rgba(255, 255, 255, .17);
+  --testo: #e7ecf0;
+  --testo-2: #a1acb6;
+  --testo-3: #828d98;
+  --accento: #3cc3e2;              /* testo e linee */
+  --pieno: #3cc3e2;                /* il fondo dell'azione principale */
+  --pieno-su: #62d1ea;
+  --su-pieno: #02161c;
+  --errore: #ff8f84;
+  --velo: rgba(4, 6, 8, .66);
+  --ombra: 0 24px 64px -24px rgba(0, 0, 0, .8);
+
+  --f-testo: var(--carattere), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-codice: var(--carattere-codice), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --t-eroe: clamp(2.5rem, 1.18rem + 3.5vw, 4.5rem);
+  --t-1: clamp(2.125rem, 1.4rem + 2.3vw, 3.375rem);
+  --t-2: clamp(1.625rem, 1.3rem + 1.05vw, 2.25rem);
+  --t-3: 1.125rem;
+  --t-guida: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+  --t-testo: 1.0625rem;
+  --t-elenco: 1rem;
+  --t-nota: .875rem;
+
+  --largo: 77.5rem;
+  --bordo: clamp(1.25rem, 4.4vw, 3.5rem);
+  --aria: clamp(4.5rem, 2.6rem + 6.4vw, 9rem);     /* fra una sezione e l'altra */
+  --testata: 4rem;
+  --r: 10px;
+  --r-s: 8px;
+  --r-l: 14px;
+  --svelto: 140ms cubic-bezier(.2, 0, 0, 1);
+}
+:root[data-tema="chiaro"] {
+  color-scheme: light;
+  --fondo: #f6f8fa;
+  --piano: #ffffff;
+  --incavo: #edf1f4;
+  --riga: rgba(16, 30, 48, .1);
+  --riga-forte: rgba(16, 30, 48, .19);
+  --testo: #17212b;
+  --testo-2: #505d6a;
+  --testo-3: #66727e;
+  --accento: #007794;
+  --pieno: #12a8c9;
+  --pieno-su: #2fb9d7;
+  --su-pieno: #04232c;
+  --errore: #b3261e;
+  --velo: rgba(16, 24, 36, .34);
+  --ombra: 0 24px 56px -24px rgba(16, 24, 40, .28);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--testata) + 1.5rem); }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--testo-2);
+  font: 400 var(--t-testo)/1.6 var(--f-testo);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img, svg, video { display: block; max-width: 100%; }
+img, video { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+[hidden] { display: none !important; }
+
+h1, h2, h3 { color: var(--testo); font-weight: 500; text-wrap: balance; }
+h1 { font-size: var(--t-1); line-height: 1.06; letter-spacing: -.034em; }
+h2 { font-size: var(--t-2); line-height: 1.14; letter-spacing: -.026em; }
+h3 { font-size: var(--t-3); line-height: 1.35; letter-spacing: -.012em; }
+p { text-wrap: pretty; }
+strong, b { color: var(--testo); font-weight: 500; }
+code, pre, kbd { font-family: var(--f-codice); font-size: .92em; }
+
+::selection { background: color-mix(in srgb, var(--pieno) 32%, transparent); color: var(--testo); }
+:focus-visible { outline: 2px solid var(--accento); outline-offset: 3px; border-radius: 4px; }
+
+.giro { width: min(100% - 2 * var(--bordo), var(--largo)); margin-inline: auto; }
+.solo-lettore { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.salta { position: fixed; z-index: 60; left: 1rem; top: -4rem; padding: .6rem 1rem; border-radius: var(--r-s); background: var(--testo); color: var(--fondo); }
+.salta:focus { top: .75rem; }
+
+/* Le immagini che hanno una versione per tema: l'altra non si scarica (loading="lazy" e display:none). */
+:root:not([data-tema="chiaro"]) .solo-chiaro, :root[data-tema="chiaro"] .solo-scuro { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

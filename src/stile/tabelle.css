@@ -1,0 +1,40 @@
+/* ============================================================================
+   tabelle.css — i piani e i loro prezzi.
+   ============================================================================ */
+.piani { border-top: 1px solid var(--riga); }
+.piani > li { display: grid; gap: .25rem 1.5rem; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 7fr); align-items: baseline; padding-block: 1.0625rem; border-bottom: 1px solid var(--riga); font-size: var(--t-elenco); }
+.piani h3 { font-size: 1.0625rem; }
+.piani .stato { margin-left: .5rem; }
+.piani .quanto { color: var(--testo); font-variant-numeric: tabular-nums; }
+.piani .quanto small { font-size: var(--t-nota); color: var(--testo-2); }
+
+.binario { display: inline-flex; padding: .1875rem; border: 1px solid var(--riga); border-radius: var(--r); background: var(--incavo); }
+.binario button { min-height: 2.25rem; padding: 0 .9375rem; border-radius: 7px; font-size: .9375rem; color: var(--testo-2); transition: color var(--svelto), background-color var(--svelto); }
+.binario button[aria-pressed="true"] { background: var(--piano); color: var(--testo); box-shadow: 0 0 0 1px var(--riga), 0 1px 2px rgba(0, 0, 0, .12); }
+
+.confronto { width: 100%; border-collapse: collapse; font-size: var(--t-elenco); font-variant-numeric: tabular-nums; table-layout: fixed; }
+.confronto col:first-child { width: 29%; }
+.confronto th, .confronto td { padding: 1rem 1rem 1rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--riga); line-height: 1.45; }
+.confronto thead th { padding-top: 0; vertical-align: bottom; font-weight: 400; color: var(--testo-2); }
+.confronto thead strong { display: block; color: var(--testo); font-size: 1.0625rem; font-weight: 500; }
+.confronto .prezzo { display: block; margin-top: .625rem; color: var(--testo); font-size: 1.625rem; font-weight: 500; letter-spacing: -.03em; line-height: 1.15; }
+.confronto .periodo { display: block; margin-top: .125rem; font-size: var(--t-nota); }
+.confronto tbody th { padding-right: 1.75rem; font-weight: 400; color: var(--testo); }
+.confronto tfoot td { border-bottom: 0; padding-top: 1.375rem; }
+.confronto .no { color: var(--testo-3); }
+.confronto .si { width: 1.125rem; height: 1.125rem; margin-block: .1875rem; color: var(--accento); }
+.confronto .si + span { display: block; font-size: var(--t-nota); }
+.prezzi:not(.annuale) .all-anno, .prezzi.annuale .al-mese { display: none; }
+.scelta-piano { display: none; }
+
+@media (max-width: 56.25rem) {
+  .piani > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .piani > li > p { grid-column: 1 / -1; }
+  /* Una colonna per volta: il piano si sceglie sopra la tabella. */
+  .scelta-piano { display: flex; overflow-x: auto; margin-bottom: 1.75rem; scrollbar-width: none; }
+  .scelta-piano .binario { flex: 1; }
+  .scelta-piano button { flex: 1 0 auto; padding-inline: .4375rem; }
+  .confronto col:first-child { width: 56%; }
+  .confronto col:nth-child(n + 3) { display: none; }
+  .confronto [data-piano]:not(.in-vista) { display: none; }
+}

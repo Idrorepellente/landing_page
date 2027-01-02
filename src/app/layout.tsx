@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import Misurazione from '@/components/Misurazione';
-import './globals.css';
+import '@/stile/fondamenta.css';
+
+// I due caratteri stanno nel sito: nessuna richiesta a Google Fonts, e niente salti quando arrivano.
+const geist = localFont({ src: '../caratteri/geist.woff2', weight: '100 900', variable: '--carattere', display: 'swap', adjustFontFallback: 'Arial' });
+const geistMono = localFont({ src: '../caratteri/geist-mono.woff2', weight: '100 900', variable: '--carattere-codice', display: 'swap', preload: false, adjustFontFallback: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.lyra-capital.it'),
@@ -28,27 +33,18 @@ export const metadata: Metadata = {
   },
 };
 
-// Applica il tema PRIMA che il contenuto venga dipinto (niente flash). Le regole dark del
-// design sono agganciate a body[data-theme="dark"], quindi impostiamo data-theme su <body>
-// (e <html>) leggendo la scelta salvata in localStorage 'qs-theme' (default: chiaro).
-const themeScript = "(function(){try{var t=localStorage.getItem('qs-theme')||'light';document.documentElement.setAttribute('data-theme',t);document.body.setAttribute('data-theme',t);}catch(e){}})();";
+// Il tema si sceglie prima di disegnare, così lo sfondo è quello giusto dal primo istante:
+// la scelta fatta con il pulsante («lyra-tema») o, senza, quella del sistema.
+const TEMA = '(function(){var t=null;try{t=localStorage.getItem("lyra-tema")}catch(e){}if(t!=="chiaro"&&t!=="scuro"){t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"chiaro":"scuro"}document.documentElement.setAttribute("data-tema",t)})();';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="it" suppressHydrationWarning>
+    <html lang="it" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA }} />
         <Misurazione />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Mulish:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
       </head>
-      <body suppressHydrationWarning>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        {children}
-      </body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

@@ -1,7 +1,7 @@
 # Creating a custom INDICATOR
 
-An indicator is NOT a normal Python module: it is a **vectorised script** run in
-a sandbox, where series and functions are **already available**.
+An indicator is NOT a normal Python module: it is a **script** run in a sandbox,
+where series and functions are **already available**.
 The file goes into `indicators/<name>.py` and is executed by the View page
 (indicator editor) on the OHLCV of the selected symbol and timeframe.
 
@@ -10,14 +10,18 @@ The file goes into `indicators/<name>.py` and is executed by the View page
 | Forbidden                          | Error you get                                        |
 |------------------------------------|------------------------------------------------------|
 | `import` of any kind               | `import not allowed (use the functions already available)` |
-| `def` of functions                 | the script is vectorised: no definitions              |
-| `for`/`while` loops over the bars  | everything is done with series operations             |
+| `class`                            | `NameError: __build_class__ not found`                |
 | names or attributes with `__`      | `name '__' not allowed`                               |
 | `os`, `eval`, `exec`, `open`       | blocked by the sandbox                                |
 | markdown or text outside the code  | `SyntaxError`                                         |
 
 `pandas` and `numpy` **must not be imported**: they are already there as `pd`
 and `np`. There is no `df` either: the series are used directly by name.
+
+`def`, `for`, `while` and `if` work as in any script. On the bars use operations on
+whole series: they are much faster. When a value needs the one of the bar before (a
+trailing stop), loop over the numbers, `c = close.to_numpy()`: `c[i]` is ten times
+faster than `close.iloc[i]`.
 
 ## What is already available
 
@@ -46,7 +50,7 @@ section below.
 | `plot`       | `plot(series, title=None, color=None, width=1, pane="overlay", style="line")`   |
 | `plot_hist`  | `plot_hist(series, title=None, color=None, pane="separate")`                    |
 | `hline`      | `hline(value, title=None, color=None, pane="overlay")`                          |
-| `log_print`  | `log_print(*args)`                                                             |
+| `print`      | `print(*args)`: a line in the log of the editor                                |
 
 - `pane`: `"overlay"` (on the price chart) or `"separate"` (panel below).
 - `style`: `"line"`, `"area"`, `"histogram"`, `"columns"`.
@@ -180,12 +184,14 @@ chain = data_rows("options", latest=True, refresh="5m")   # the rows themselves
 |----------|---------------|
 | `data_series(category, field=None, refresh=None)` | one column on the bars: at each bar the last value known **before the bar closes**, NaN until the first one |
 | `data_rows(category, refresh=None, latest=False)` | a table: the rows known now, oldest first, with their time as the index |
-| `data_rows(category, latest=True)` | only the rows of the last instant (the latest snapshot of an option chain), numbered from 0, with their time in the column `time` |
+| `data_rows(category, latest=True)` | only the rows of the last instant (the latest reading of an option chain), numbered from 0, with their time in the column `time` |
 
 - **The name**: `"category"` reads the file of the asset on the chart
   (categories with one file per asset); `"category/FILE"` reads that file, and
   it is needed for the shared ones (`"macro/VIX"`, `"rates/EUR"`). There is no
-  `file=` argument.
+  `file=` argument. If you publish the indicator, write the name in the call: from a
+  variable or a `param(...)` Lyra does not find it, and who buys the indicator does
+  not get the category.
 - **`field`**: the column; without it, the main one (`value`, or the first with
   numbers). `earnings` also has `days_since`, `news` has `count_1d`, `count_5d`,
   `count_20d`.
@@ -204,6 +210,11 @@ chain = data_rows("options", latest=True, refresh="5m")   # the rows themselves
 - **When something is missing** (no such category, no file for this asset, no
   such column) the values are NaN, or the table is empty: the log says what is
   missing and the legend shows it. Write `if len(chain):` around what needs rows.
+- **When the market is closed** the last reading can have arrived after the last
+  bar: on a real-time chart `data_rows(..., latest=True)` has it, the last value of
+  `data_series` does not. Draw what is true now from the first, and check that there
+  is a value before you compare it: a comparison with NaN is False, and «not above
+  zero» would be drawn as «below zero».
 
 At most 24 different reads per indicator.
 
@@ -212,12 +223,12 @@ bar: use it for what you draw at a fixed place. To give a strategy a value per
 bar computed from the rows, go through their times:
 
 ```python
-rows = data_rows("options")                              # every snapshot so far
+rows = data_rows("options")                              # every reading so far
 net = pd.Series(na, index=close.index)                   # no rows yet: NaN, not an error
 if len(rows):
-    by_time = rows["gex"].groupby(level=0).sum()         # one value per snapshot
+    by_time = rows["gamma"].map(np.sum)                  # one value per reading, from its list
     net = by_time.reindex(close.index, method="ffill")   # the last one before the bar opens
-export(net, "net_gex")
+export(net, "net_gamma")
 ```
 
 ## Drawing at a fixed place
@@ -268,18 +279,18 @@ export(close / avg - 1)
 
 ```python
 # gamma_by_strike — dealers' gamma from an option chain. "options" is a category
-# of yours (one file per asset) with the columns time, strike, type ("C" or "P"),
-# gamma and open_interest: see "Real time" in DATA_SOURCE_TEMPLATE.md.
+# of yours (one file per asset) with one row per reading: time, strikes, gamma (two
+# lists, puts below zero): see "Real time" in DATA_SOURCE_TEMPLATE.md.
 chain = data_rows("options", latest=True, refresh=param("every", "5m"))
 spot = close.iloc[-1]                        # fine here: these drawings are about now
 
 if len(chain):
-    size = chain["gamma"] * chain["open_interest"] * 100 * spot ** 2 * 0.01
-    gex = size.where(chain["type"] == "C", -size).groupby(chain["strike"]).sum()
+    now = chain.iloc[0]
+    gex = pd.Series(now["gamma"], index=now["strikes"]) * spot ** 2 * 0.01   # $ for a 1% move
     profile(gex, title="GEX by strike", side="right", width=0.3,
             color="#26a69a", negative="#ef5350")
     table({"Call wall": gex.idxmax(), "Put wall": gex.idxmin(), "Net GEX": gex.sum(),
-           "Data of": chain["time"].iloc[0]}, title="Gamma")
+           "Data of": now["time"]}, title="Gamma")
 ```
 
 ## Correct skeleton (copy this)
@@ -303,7 +314,7 @@ hline(0.0, color="#5f6b7a")
 PRIMITIVE = distance_norm
 ```
 
-No `import`, no `def`, no `df`: `close` and `atr` are already there
+No `import` and no `df`: `close` and `atr` are already there
 (`export(distance_norm)` would be the same as the last line).
 The warm-up (the first `period` bars at `NaN`) is handled by the functions.
 
@@ -350,7 +361,7 @@ PRIMITIVE = rsi_val
 
 ## Check before considering it ready
 
-1. No `import` and no `def` in the file.
+1. No `import` and no `class` in the file.
 2. It opens in the indicator editor of the View page and draws something.
 3. The first bars are `NaN` (warm-up), not zeros.
 4. It exports its main value: `export(<series>)` (or `PRIMITIVE = <series>`).

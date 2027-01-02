@@ -1,7 +1,7 @@
 import type { Pagina } from './pagine';
 
 /**
- * Le pagine inglesi: le stesse viste di capital.html, tradotte da en/traduci.ts,
+ * Le pagine inglesi: le stesse viste (viste/), tradotte da en/traduci.ts,
  * con indirizzo, titolo e descrizione propri. Le pagine legali non ci sono: il
  * testo che vale è quello italiano, e i link inglesi portano lì.
  */

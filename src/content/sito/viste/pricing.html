@@ -1,0 +1,62 @@
+<section class="testa">
+  <div class="giro">
+    <h1>Il gratuito è l'app intera.</h1>
+    <p class="guida">Si paga per i dati e una quota più alta del generato, non per usare l'app. I piani a pagamento aprono dopo la beta, con {{prova:mesi:parole}} mesi di prova su ognuno.</p>
+    <div class="azioni"><!--@SCARICA--><a class="b b-vuoto" href="#beta" data-beta-apri>Richiedi l'accesso alla beta</a></div>
+  </div>
+</section>
+
+<section class="sez">
+  <div class="giro prezzi" data-prezzi>
+    <div class="prezzi-testa">
+      <div class="binario" role="group" aria-label="Periodo">
+        <button type="button" data-periodo="mese" aria-pressed="true">Mensile</button>
+        <button type="button" data-periodo="anno" aria-pressed="false">Annuale</button>
+      </div>
+      <p class="nota">Con l'annuale paghi {{annuale:mesi-pagati}} mesi su 12, su ogni piano a pagamento.</p>
+    </div>
+    <div class="scelta-piano"><div class="binario" role="group" aria-label="Piano">
+      <button type="button" data-scegli-piano="gratuito" aria-pressed="false">Gratuito</button>
+      <button type="button" data-scegli-piano="pro" aria-pressed="true">Pro</button>
+      <button type="button" data-scegli-piano="professional" aria-pressed="false">Professional</button>
+      <button type="button" data-scegli-piano="quant" aria-pressed="false">Quant</button>
+      <button type="button" data-scegli-piano="desk" aria-pressed="false">Desk</button>
+    </div></div>
+    <table class="confronto">
+      <colgroup><col><col><col><col><col><col></colgroup>
+      <thead><tr><td></td>
+        <th scope="col" data-piano="gratuito"><strong>Gratuito</strong><span class="prezzo">0 €</span><span class="periodo">per sempre</span></th>
+        <th scope="col" data-piano="pro" class="in-vista"><strong>Pro</strong><span class="prezzo al-mese">{{prezzo:pro:mese}} €</span><span class="periodo al-mese">al mese</span><span class="prezzo all-anno">{{prezzo:pro:anno}} €</span><span class="periodo all-anno">all'anno</span></th>
+        <th scope="col" data-piano="professional"><span class="stato">Consigliato</span><strong>Professional</strong><span class="prezzo al-mese">{{prezzo:professional:mese}} €</span><span class="periodo al-mese">al mese</span><span class="prezzo all-anno">{{prezzo:professional:anno}} €</span><span class="periodo all-anno">all'anno</span></th>
+        <th scope="col" data-piano="quant"><strong>Quant</strong><span class="prezzo al-mese">{{prezzo:quant:mese}} €</span><span class="periodo al-mese">al mese, più i dati</span><span class="prezzo all-anno">{{prezzo:quant:anno}} €</span><span class="periodo all-anno">all'anno, più i dati</span></th>
+        <th scope="col" data-piano="desk"><strong>Desk</strong><span class="prezzo">{{prezzo:desk:anno}} €</span><span class="periodo">all'anno, 5 postazioni</span></th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row">Costruzione e backtest in locale, con i tuoi dati</th><td data-piano="gratuito"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="pro" class="in-vista"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Copilota AI in locale</th><td data-piano="gratuito"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="pro" class="in-vista"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Validazione fuori campione e verdetto di robustezza</th><td data-piano="gratuito"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="pro" class="in-vista"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Runner live e kill-switch</th><td data-piano="gratuito"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="pro" class="in-vista"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Marketplace</th><td data-piano="gratuito">solo acquisto</td><td data-piano="pro" class="in-vista">−10%, puoi vendere</td><td data-piano="professional">−20%, puoi vendere</td><td data-piano="quant">−20%</td><td data-piano="desk">−20%</td></tr>
+        <tr><th scope="row">Sandbox sui dati istituzionali</th><td data-piano="gratuito"><span class="no">–</span></td><td data-piano="pro" class="in-vista"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span><span>dal 2030</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span><span>più mercati</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span><span>esteso</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Storico grezzo in locale, −10% sui vendor</th><td data-piano="gratuito"><span class="no">–</span></td><td data-piano="pro" class="in-vista"><span class="no">–</span></td><td data-piano="professional"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span><span>dal 2030</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Real-time con licenza di borsa</th><td data-piano="gratuito"><span class="no">–</span></td><td data-piano="pro" class="in-vista"><span class="no">–</span></td><td data-piano="professional"><span class="no">–</span></td><td data-piano="quant"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span><span>dal 2032</span></td><td data-piano="desk"><!--@SEGNO spunta--><span class="solo-lettore">Sì</span></td></tr>
+        <tr><th scope="row">Quota sul generato delle strategie allocate</th><td data-piano="gratuito">0%, entra nel track record</td><td data-piano="pro" class="in-vista">10%</td><td data-piano="professional">30%</td><td data-piano="quant">30%</td><td data-piano="desk">30%</td></tr>
+        <tr><th scope="row">Export compliance, white-label, SLA</th><td data-piano="gratuito"><span class="no">–</span></td><td data-piano="pro" class="in-vista"><span class="no">–</span></td><td data-piano="professional"><span class="no">–</span></td><td data-piano="quant"><span class="no">–</span></td><td data-piano="desk">5 postazioni</td></tr>
+        <tr><th scope="row">Da quando</th><td data-piano="gratuito">oggi</td><td data-piano="pro" class="in-vista">dopo la beta</td><td data-piano="professional">dopo la beta</td><td data-piano="quant">dopo la beta</td><td data-piano="desk">dopo una demo, in arrivo</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sez">
+  <div class="giro due">
+    <header><h2>Domande sui piani</h2></header>
+    <div class="domande">
+      <details><summary>Cosa cambia davvero fra gratuito e Pro?</summary><p>L'app è la stessa. Il Pro aggiunge la vendita nel marketplace, il sandbox sui dati istituzionali e il 10% del generato se una tua strategia viene allocata.</p></details>
+      <details><summary>Perché il Professional costa {{rapporto:professional:pro:parole}} volte il Pro?</summary><p>Aggiunge lo storico grezzo in locale e porta la quota sul generato dal 10% al 30%. Per chi pensa di essere allocato, la differenza si ripaga da sola.</p></details>
+      <details><summary>Come funziona la prova di {{prova:mesi:parole}} mesi?</summary><p>Ogni piano a pagamento si prova per {{prova:mesi:parole}} mesi. Poi scegli mensile o annuale ({{annuale:mesi-pagati:parole}} mensilità: {{annuale:mesi-gratis:parole}} sono gratis), oppure torni al gratuito senza perdere nulla.</p></details>
+      <details><summary>Se smetto di pagare, perdo le mie strategie?</summary><p>No. Strategie e dati sono sulla tua macchina. Torni al gratuito, che resta l'app completa.</p></details>
+      <details><summary>Come si compra il Desk?</summary><p>Con un contratto, dopo una demo sulle strategie dello studio. Le demo per studi e società aprono a breve.</p></details>
+    </div>
+  </div>
+</section>

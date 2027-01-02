@@ -5,8 +5,8 @@
  * Gratuito non è una riga) si decidono QUI e da nessun'altra parte. Da questo
  * file partono:
  *
- *   - la pagina Prezzi del sito: in src/content/capital.html i prezzi sono
- *     segnaposto ({{prezzo:pro:mese}}…) che src/content/capital.ts riempie a
+ *   - la pagina Prezzi del sito: in src/content/sito/viste i prezzi sono
+ *     segnaposto ({{prezzo:pro:mese}}…) che src/content/sito/markup.ts riempie a
  *     build-time, e lo stesso file controlla che le frasi che dipendono dai
  *     prezzi («10 mesi su 12», «2 mesi gratis», «tre volte il Pro») restino
  *     vere: se un prezzo nuovo le smentisce, la build si ferma e dice quale

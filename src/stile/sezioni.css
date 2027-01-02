@@ -1,0 +1,80 @@
+/* ============================================================================
+   sezioni.css — i pezzi con cui è fatta ogni pagina.
+
+   Una pagina è una testa (titolo e guida) e delle sezioni. Ogni sezione ha il
+   titolo a sinistra e il contenuto a destra, sempre sulle stesse colonne:
+   l'occhio impara il posto una volta e non lo cerca più.
+   ============================================================================ */
+.testa { padding-block: clamp(3rem, 2rem + 4.4vw, 6.5rem) clamp(1.5rem, 1rem + 1.6vw, 2.5rem); }
+.testa h1 { max-width: 19ch; }
+.testa .guida { margin-top: 1.375rem; }
+.testa .azioni { margin-top: 2rem; }
+.guida { max-width: 40rem; font-size: var(--t-guida); line-height: 1.55; color: var(--testo-2); }
+
+.sez { padding-block: calc(var(--aria) / 2); }
+.sez:last-child { padding-bottom: var(--aria); }
+.due { display: grid; gap: 2rem clamp(2rem, 5vw, 5.5rem); grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+.due > header p { margin-top: 1rem; max-width: 30rem; }
+.due > header .avanti, .due > header .azioni { margin-top: 1.5rem; }
+.sopra { max-width: 44rem; margin-bottom: clamp(1.75rem, 3vw, 2.75rem); }
+.sopra p { margin-top: 1rem; }
+.sotto { margin-top: clamp(1.75rem, 3.4vw, 3rem); }
+
+/* Righe: una voce in evidenza e il suo testo. È l'elenco di tutto il sito. */
+.righe { border-top: 1px solid var(--riga); }
+.righe > li, .righe > div { display: grid; gap: .375rem 2rem; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); padding-block: 1.25rem; border-bottom: 1px solid var(--riga); font-size: var(--t-elenco); }
+.righe > li > :first-child, .righe > div > dt { color: var(--testo); font-weight: 500; line-height: 1.45; }
+.righe .quando { display: block; margin-top: .125rem; font-size: var(--t-nota); font-weight: 400; color: var(--testo-3); }
+.righe-larghe > li, .righe-larghe > div { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.righe p + p { margin-top: .75rem; }
+
+/* Passi: un elenco in cui l'ordine conta, quindi con il numero. */
+.passi { counter-reset: passo; border-top: 1px solid var(--riga); }
+.passi > li { counter-increment: passo; display: grid; gap: .25rem 1.25rem; grid-template-columns: 1.5rem minmax(0, 1fr); padding-block: 1.25rem; border-bottom: 1px solid var(--riga); font-size: var(--t-elenco); }
+.passi > li::before { content: counter(passo); grid-row: 1 / span 2; color: var(--testo-3); font-variant-numeric: tabular-nums; line-height: 1.52; }
+.passi h3 { font-size: 1.0625rem; line-height: 1.45; }
+
+/* Punti: frasi brevi, con il trattino. */
+.punti { display: grid; gap: .8125rem; font-size: var(--t-elenco); }
+.punti > li { position: relative; padding-left: 1.25rem; }
+.punti > li::before { content: ""; position: absolute; left: 0; top: .78em; width: .5rem; height: 1px; background: var(--testo-3); }
+
+/* Cifre: un numero, che cosa conta e da dove viene. */
+.cifre { display: grid; gap: 2rem clamp(1.5rem, 4vw, 4rem); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.cifre > div { display: flex; flex-direction: column; }
+.cifre dt { order: 2; margin-top: .5rem; font-size: var(--t-elenco); line-height: 1.5; }
+.cifre dd { order: 1; color: var(--testo); font-size: clamp(1.75rem, 1.4rem + 1.3vw, 2.5rem); font-weight: 500; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cifre .fonte { order: 3; margin-top: .375rem; font-size: .8438rem; color: var(--testo-3); }
+
+.tre { display: grid; gap: 2rem clamp(1.5rem, 4vw, 3.5rem); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tre p, .tre h3 + * { margin-top: .5rem; font-size: var(--t-elenco); }
+
+.nota { font-size: var(--t-nota); line-height: 1.55; color: var(--testo-3); }
+.stato { display: inline-block; font-size: var(--t-nota); font-weight: 400; color: var(--accento); letter-spacing: 0; white-space: nowrap; }
+
+/* Domande: si aprono una alla volta o tutte, come si vuole. */
+.domande { border-top: 1px solid var(--riga); }
+.domande details { border-bottom: 1px solid var(--riga); }
+.domande summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-block: 1.125rem; color: var(--testo); font-weight: 500; line-height: 1.45; }
+.domande summary::after { content: ""; width: .5625rem; height: .5625rem; margin: -.25rem .25rem 0 0; flex: none; border: solid var(--testo-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform var(--svelto); }
+.domande details[open] > summary::after { transform: translateY(.25rem) rotate(225deg); }
+.domande details > p { max-width: 44rem; padding: 0 2.5rem 1.375rem 0; font-size: var(--t-elenco); }
+@media (hover: hover) { .domande summary:hover::after { border-color: var(--testo); } }
+
+/* La finestra: una pagina vera dell'app, com'è. */
+.finestra { overflow: hidden; border: 1px solid var(--riga-forte); border-radius: var(--r-l); background: var(--piano); }
+.finestra img { width: 100%; }
+
+/* Accanto a un elenco lungo il titolo resta in vista. */
+@media (min-width: 56.3rem) { .due > header { position: sticky; top: calc(var(--testata) + 2rem); } }
+@media (max-width: 56.25rem) {
+  .due { grid-template-columns: minmax(0, 1fr); }
+  .due > header p { max-width: 40rem; }
+  .tre { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+}
+@media (max-width: 40rem) {
+  .righe > li, .righe > div { grid-template-columns: minmax(0, 1fr); padding-block: 1.125rem; }
+  .finestra { border-radius: var(--r); }
+  /* Sul telefono una pagina intera dell'app sarebbe illeggibile: se ne guarda la parte a sinistra, più grande. */
+  .finestra:not(.finestra-intera) img { width: 168%; max-width: none; }
+}

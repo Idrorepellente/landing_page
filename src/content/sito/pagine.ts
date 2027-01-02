@@ -3,12 +3,10 @@ import type { Lingua } from './lingua';
 /**
  * Le pagine pubbliche del sito, una per indirizzo. Quelle inglesi sono in pagineEn.ts.
  *
- * Fino alla v4.41 erano viste della home (#platform, #pricing…) mostrate e
- * nascoste da landing.js: per Google il sito era una pagina sola. Ora ogni
- * vista ha il suo indirizzo, il suo titolo e la sua descrizione, e il server
- * rende solo le sezioni di quella pagina (content/sito/landing.ts).
+ * Ogni pagina ha il suo indirizzo, il suo titolo e la sua descrizione; la
+ * compone content/sito/landing.ts.
  *
- * `sezioni`: le viste di capital.html (data-route) che compongono la pagina,
+ * `sezioni`: le viste (un file ciascuna, in viste/) che compongono la pagina,
  * nell'ordine.
  * `indicizza: false` per le pagine in arrivo che non devono entrare
  * nell'indice prima del parere legale o dei link veri.
@@ -120,7 +118,7 @@ export const PAGINE: Pagina[] = [
   },
 ];
 
-/** La pagina che contiene una vista (data-route) di capital.html. */
+/** La pagina che contiene una vista. */
 export const paginaDiVista = (vista: string): Pagina | undefined => PAGINE.find((p) => p.sezioni.includes(vista));
 
 /** La pagina a un indirizzo ('/prezzi'). */

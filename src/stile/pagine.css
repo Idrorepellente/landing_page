@@ -1,0 +1,81 @@
+/* ============================================================================
+   pagine.css — ciò che serve a una pagina sola, o a poche.
+   ============================================================================ */
+
+/* La vetrina: poche parole a sinistra e, a destra, la pagina dell'app di cui parlano. */
+.vetrina { display: grid; gap: 1.75rem clamp(2rem, 4vw, 4rem); grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: start; }
+.vetrina-larga { grid-template-columns: minmax(0, 1fr); }
+.vetrina-larga > header { max-width: 44rem; }
+.vetrina > header > p { margin-top: 1rem; }
+.vetrina > header .avanti { margin-top: 1.25rem; }
+.vetrina > header .punti { margin-top: 1.5rem; }
+.vetrina + .tre, .vetrina + .quattro { margin-top: clamp(1.75rem, 3vw, 2.75rem); }
+.quattro { display: grid; gap: 1.75rem clamp(1.25rem, 2.6vw, 2.5rem); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.quattro h3, .vetrina + .tre h3 { font-size: 1rem; }
+.quattro p, .vetrina + .tre p { margin-top: .375rem; font-size: .9375rem; line-height: 1.55; }
+.numero { display: block; margin-bottom: .375rem; font-size: 1rem; letter-spacing: 0; color: var(--testo-3); font-variant-numeric: tabular-nums; }
+
+.avviso { max-width: 40rem; margin-top: 1.5rem; padding-left: 1rem; border-left: 2px solid var(--accento); font-size: var(--t-elenco); }
+.avviso .stato { display: block; }
+.testa .nota { margin-top: 1rem; }
+
+/* Chi fa che cosa: quattro soggetti in fila, uniti da una linea. */
+.filiera { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.filiera > li { position: relative; padding: 1.75rem clamp(1rem, 2.4vw, 2rem) 0 0; border-top: 1px solid var(--riga-forte); font-size: var(--t-elenco); }
+.filiera > li::before { content: ""; position: absolute; left: 0; top: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accento); box-shadow: 0 0 0 6px var(--fondo); }
+.filiera p { margin-top: .5rem; }
+.filiera a { color: var(--testo); text-decoration: underline; text-decoration-color: var(--testo-3); text-underline-offset: .25em; }
+
+.cifre-strette { margin-top: 2rem; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cifre-strette dt { margin-top: .25rem; font-size: var(--t-nota); }
+.cifre-strette + .nota { margin-top: 1.5rem; }
+.righe-anni > div { grid-template-columns: 7.5rem minmax(0, 1fr); }
+.righe-anni dt { font-variant-numeric: tabular-nums; }
+.righe-anni .stato { display: block; }
+
+.persone { display: grid; gap: 3rem clamp(1.5rem, 3vw, 3rem); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.persone img { width: 100%; border-radius: var(--r-l); }
+.persone h2 { margin-top: 1.375rem; font-size: 1.25rem; letter-spacing: -.018em; }
+.persone .ruolo { margin-top: .125rem; color: var(--testo-3); }
+.persone p { margin-top: .875rem; font-size: var(--t-elenco); }
+.persone .avanti { margin-top: 1rem; }
+
+.prezzi-testa { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 1.25rem; margin-bottom: 2.25rem; }
+
+/* Documentazione */
+.file-dati { font-size: var(--t-nota); color: var(--testo-3); font-variant-numeric: tabular-nums; }
+.manuale .file-dati { margin-top: 1rem; }
+.file { border-top: 1px solid var(--riga); }
+.file > li { display: grid; gap: .25rem 2rem; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding-block: 1.125rem; border-bottom: 1px solid var(--riga); font-size: var(--t-elenco); }
+.file h3 { font-size: 1.0625rem; }
+.file h3 a { text-decoration: underline; text-decoration-color: var(--testo-3); text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.file h3 code { font-size: .875rem; letter-spacing: -.01em; }
+.file p, .file .file-dati { grid-column: 1; }
+.file .avanti { grid-column: 2; grid-row: 1; font-size: .9375rem; }
+@media (hover: hover) { .file h3 a:hover { text-decoration-color: currentColor; } }
+
+.legale dd { max-width: 46rem; }
+
+@media (max-width: 64rem) {
+  .vetrina { grid-template-columns: minmax(0, 1fr); }
+  .vetrina > header { max-width: 42rem; }
+  .quattro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 56.25rem) {
+  .persone { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .persone article { display: grid; grid-template: auto auto auto 1fr / 12rem minmax(0, 1fr); column-gap: 1.75rem; }
+  .persone img { grid-row: 1 / -1; }
+  .persone h2 { margin-top: 0; }
+  .filiera { grid-template-columns: minmax(0, 1fr); }
+  .filiera > li { padding: 0 0 1.75rem 1.5rem; border-top: 0; border-left: 1px solid var(--riga-forte); }
+  .filiera > li::before { left: -4px; top: .5rem; }
+  .filiera > li:last-child { padding-bottom: 0; }
+}
+@media (max-width: 40rem) {
+  .quattro { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .persone article { display: block; }
+  .persone h2 { margin-top: 1.25rem; }
+  .righe-anni > div { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .file > li { grid-template-columns: minmax(0, 1fr); }
+  .file .avanti { grid-column: 1; grid-row: auto; margin-top: .375rem; }
+}

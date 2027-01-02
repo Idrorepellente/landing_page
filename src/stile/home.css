@@ -1,0 +1,60 @@
+/* ============================================================================
+   home.css — la prima pagina: il portatile, i quattro passi, la chiusura.
+   ============================================================================ */
+.eroe { position: relative; overflow-x: clip; }
+.eroe-in { position: relative; display: grid; align-items: center; grid-template-columns: repeat(12, minmax(0, 1fr)); min-height: min(calc(100svh - var(--testata)), 56rem); padding-block: 2rem 3rem; }
+.eroe-testo { position: relative; z-index: 2; grid-column: 1 / 7; grid-row: 1; padding-bottom: clamp(5rem, 15vh, 10rem); }
+.eroe h1 { font-size: var(--t-eroe); line-height: 1.02; letter-spacing: -.042em; max-width: 11ch; }
+.eroe .guida { margin-top: 1.5rem; max-width: 29rem; }
+.eroe .azioni { margin-top: 2.25rem; }
+.eroe .nota { margin-top: 1rem; }
+
+/* Il portatile sta in un riquadro 4:3, che è quello del disegno: i bordi sono vuoti, quindi può passare sotto il testo.
+   La larghezza lascia al testo i suoi 26rem: il computer non lo tocca mai, nemmeno mentre gira. */
+.portatile { position: relative; grid-column: 1 / 13; grid-row: 1; justify-self: end; width: min(74.7%, 115.4% - 30rem); translate: 5.4% 0; aspect-ratio: 4 / 3; }
+.portatile img, .portatile video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portatile video { opacity: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5%, #000 97.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); mask-image: linear-gradient(90deg, transparent, #000 2.5%, #000 97.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+/* Prima si vede il coperchio, poi parte il movimento, poi resta il portatile aperto. */
+.portatile .aperto { transition: opacity 260ms linear; }
+.portatile .chiuso { opacity: 0; }
+.portatile[data-fase="attesa"] .aperto, .portatile[data-fase="moto"] .aperto { opacity: 0; transition: none; }
+.portatile[data-fase="attesa"] .chiuso { opacity: 1; }
+.portatile[data-fase="moto"] video { opacity: 1; }
+
+/* I quattro passi: a sinistra la scelta, a destra la pagina dell'app. */
+.scheda-passi { display: grid; gap: clamp(2rem, 4vw, 4rem); grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); align-items: start; }
+.scelte { border-top: 1px solid var(--riga); }
+.scelta { border-bottom: 1px solid var(--riga); }
+.scelta > button { display: block; width: 100%; padding-block: 1.125rem; text-align: left; font-size: var(--t-3); font-weight: 500; letter-spacing: -.012em; line-height: 1.35; color: var(--testo-3); transition: color var(--svelto); }
+.scelta > button[aria-expanded="true"] { color: var(--testo); }
+.scelta-testo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms cubic-bezier(.2, 0, 0, 1); }
+.scelta-testo > div { overflow: hidden; visibility: hidden; transition: visibility 320ms; font-size: var(--t-elenco); }
+.scelta-testo .avanti { margin: .875rem 0 1.375rem; }
+button[aria-expanded="true"] + .scelta-testo { grid-template-rows: 1fr; }
+button[aria-expanded="true"] + .scelta-testo > div { visibility: visible; }
+.quadri { position: relative; aspect-ratio: 16 / 10; }
+.quadri > span { position: absolute; inset: 0; opacity: 0; transition: opacity 220ms linear; }
+.quadri > .scelto { opacity: 1; }
+@media (hover: hover) { .scelta > button:hover { color: var(--testo); } }
+
+.chiusura { border-top: 1px solid var(--riga); overflow: clip; }
+.chiusura .giro { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+.chiusura-testo { grid-column: 1 / 7; grid-row: 1; padding-block: var(--aria); position: relative; z-index: 1; }
+.chiusura h2 { font-size: var(--t-1); line-height: 1.06; letter-spacing: -.034em; }
+.chiusura p { margin-top: 1rem; max-width: 30rem; }
+.chiusura .azioni { margin-top: 2rem; }
+.chiusura-figura { grid-column: 7 / 13; grid-row: 1; width: 112%; aspect-ratio: 4 / 3; position: relative; }
+.chiusura-figura img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@media (max-width: 85rem) { .eroe .guida { max-width: 25rem; } }
+
+@media (max-width: 64rem) {
+  .eroe-in { display: block; min-height: 0; padding-block: clamp(2.5rem, 7vw, 4.5rem) 1rem; }
+  .eroe-testo { padding-bottom: 0; }
+  .eroe h1 { max-width: 13ch; }
+  .portatile { justify-self: auto; left: 50%; translate: -50% 0; width: min(108%, 46rem); margin-top: clamp(.5rem, 3vw, 2rem); }
+  .scheda-passi { grid-template-columns: minmax(0, 1fr); }
+  .chiusura .giro { display: block; }
+  .chiusura-testo { padding-bottom: 0; }
+  .chiusura-figura { width: min(100%, 40rem); margin: 1rem auto 0; }
+}

@@ -1,0 +1,14 @@
+/* ============================================================================
+   servizio.css — le pagine dove si arriva da fuori: dopo Google, dopo Stripe,
+   da un indirizzo sbagliato. Il marchio, poche righe, una cosa da fare.
+   ============================================================================ */
+.servizio { display: grid; grid-template-rows: auto 1fr; min-height: 100svh; }
+.servizio-testa { display: flex; align-items: center; height: var(--testata); }
+.servizio main { align-self: center; justify-self: center; width: min(100%, 35rem); padding-block: 2.5rem calc(var(--testata) + 2.5rem); }
+.servizio h1 { font-size: var(--t-2); line-height: 1.14; letter-spacing: -.026em; }
+.servizio p { margin-top: 1rem; }
+.servizio p > em { font-style: normal; font-weight: 500; color: var(--testo); }
+.servizio .b { margin-top: 1.25rem; }
+.servizio .nota { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--riga); font-size: var(--t-nota); }
+.servizio .vie { margin-top: 2rem; }
+.servizio .codice { margin-top: 1.25rem; padding: .875rem 1rem; border: 1px solid var(--riga-forte); border-radius: var(--r); background: var(--incavo); color: var(--testo); font-size: .8438rem; line-height: 1.6; word-break: break-all; user-select: all; }

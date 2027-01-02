@@ -1,0 +1,26 @@
+/* ============================================================================
+   beta.css — la richiesta di accesso alla beta: una finestra e il suo modulo.
+   ============================================================================ */
+.beta { width: min(27rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.75rem; border: 1px solid var(--riga-forte); border-radius: 16px; background: var(--piano); color: var(--testo-2); box-shadow: var(--ombra); overflow-y: auto; }
+.beta::backdrop { background: var(--velo); }
+.beta[open] { animation: beta-entra 180ms cubic-bezier(.2, 0, 0, 1); }
+.beta[open]::backdrop { animation: beta-velo 180ms linear; }
+@keyframes beta-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes beta-velo { from { opacity: 0; } }
+.beta h2 { padding-right: 2.5rem; font-size: 1.5rem; }
+.beta h2 + p { margin-top: .625rem; }
+.beta p { font-size: var(--t-elenco); line-height: 1.55; }
+.beta .tasto { position: absolute; top: 1.25rem; right: 1.25rem; }
+.beta form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.campo { display: grid; gap: .375rem; }
+.campo span { font-size: var(--t-nota); color: var(--testo); }
+.campo input, .campo select { width: 100%; min-height: 2.875rem; padding: 0 .875rem; border: 1px solid var(--riga-forte); border-radius: var(--r-s); background: var(--fondo); color: var(--testo); font-size: 1rem; transition: border-color var(--svelto); }
+.campo select { appearance: none; padding-right: 2.25rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23828d98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .75rem center; background-size: 1rem; }
+.campo input::placeholder { color: var(--testo-3); }
+.campo input:focus-visible, .campo select:focus-visible { outline: 2px solid var(--accento); outline-offset: -1px; border-radius: var(--r-s); }
+.campo [aria-invalid="true"] { border-color: var(--errore); }
+.campo-trappola { position: absolute; left: -9999px; }
+.beta-errore { color: var(--errore); font-size: var(--t-nota) !important; }
+.beta .b { width: 100%; }
+.beta .b + .nota { margin-top: -.25rem; text-align: center; }
+.beta-fatto .b { margin-top: 1.5rem; }

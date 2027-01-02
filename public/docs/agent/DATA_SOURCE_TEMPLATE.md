@@ -55,7 +55,8 @@ artifacts, it may use the network and read files.
 A source written the **publishable** way (below: the network only through
 `data.source_api`, towards the servers it declares) can also go on the
 marketplace, alone or with the strategy or project that reads its category.
-The agent writes its sources that way.
+The agent follows the choice next to its model: **For the marketplace**, a source
+you can publish; **For this computer**, a source without those rules.
 
 ## Creating a data category
 
@@ -70,6 +71,11 @@ A category is two things together: the **folder** `data/<category>/`, with its
   `data/assets/AAPL.parquet`); or **shared (1:N)**, files that several assets
   read (`data/cot_reports/EUR.parquet`, `data/weather/CHICAGO.parquet`). A
   shared source says its files with `files()`.
+- **Asset names are the user's**: who downloads or imports an asset chooses its
+  name, so the same market can be `NQ=F`, `US100` or `NASDAQ`. A per-asset
+  source receives that name and turns it into the symbol of its provider. The
+  agent of the app reads the names with `list_assets`; whoever writes the source
+  outside the app asks the user for them, or says which ones it assumed.
 - **Reading it**: a strategy declares it (`required_external_data=["weather"]`)
   and reads it with `core.node_data` (`data_series("weather", ...)`,
   `custom_series(...)`, `custom_rows(...)`): the same code in backtest and
@@ -90,9 +96,9 @@ a provider that does not answer is reported, and the source stays.
 A source that goes on the marketplace runs on the computer of whoever buys it,
 with the rules of the artifacts' code (profile *source*): it reaches the
 network **only through `data.source_api`**, and only the servers it declares;
-it never reads or writes files: it **returns rows** and Lyra writes them. The
-same rules hold for the sources the agent writes, so they can be published as
-they are.
+it never reads or writes files: it **returns rows** and Lyra writes them. Lyra
+checks it when you publish; the agent checks it before writing, when the
+choice next to its model is **For the marketplace**.
 
 ```python
 import pandas as pd
@@ -133,6 +139,58 @@ REQUIRES = ["EXAMPLE_API_KEY"]     # the keys it uses
 - `download()` and `after_update()` write files themselves: a publishable
   source does not use them.
 
+## Sources for this computer only
+
+A source that nobody will buy has only the contract to respect (below). It is
+your code on your computer, and it can do what you can do:
+
+- import any library that Lyra has: the common modules of Python, `numpy`,
+  `pandas`, `requests`, `yfinance`, `websockets`, `pyarrow`, `scipy`, `sklearn`,
+  `statsmodels`, `lightgbm`. The installed app has its own Python: a library
+  installed with `pip` on the computer is not there;
+- read and write files, and use the modules of Lyra. For instance the names of
+  the downloaded assets: with this, **Update now** asks for every asset, and
+  works on an empty folder too:
+
+  ```python
+  from data import categories
+
+  def files(base_path, symbols, context):      # "manual" is Update now
+      return sorted(categories.asset_symbols(base_path)) if context == "manual" else symbols
+  ```
+
+`data.source_api` works here too and is the simplest way to make an https
+request: a source that needs nothing else can be published later as it is. This
+one cannot, for `requests` and `os`:
+
+```python
+import os
+import pandas as pd
+import requests
+
+DESCRIPTION = "Acme Data · daily sentiment"
+REQUIRES = ["ACME_API_KEY"]
+EVERY_DAYS = 1
+KEY = "index"
+AFTER_ONLY = True
+HISTORY = "2015-01-01"
+
+def fetch(name, since, until, *, base_path, log):
+    start = "2015-01-01"
+    if since is not None:
+        start = (since + pd.Timedelta(days=1)).date().isoformat()
+    r = requests.get("https://api.acme.example/v1/sentiment",       # both bounds
+                     params={"symbol": name, "from": start, "to": until,
+                             "key": os.environ["ACME_API_KEY"]}, timeout=30)
+    r.raise_for_status()
+    rows = r.json()["data"]                      # [{"date": "...", "score": ...}, ...]
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    df["date"] = pd.to_datetime(df["date"])
+    return df.set_index("date")[["score"]].sort_index()
+```
+
 ## When it runs
 
 - **Live**: the runner reads which categories its components use and how
@@ -141,11 +199,13 @@ REQUIRES = ["EXAMPLE_API_KEY"]     # the keys it uses
   again after an hour.
 - **Backtest**: at the start, each declared category is extended up to the
   end of the backtest period.
-- **Data page, Update now**: extends the files already in the folder. With
-  no files there is nothing to extend: the card says so and turns the button
-  off.
-- **Data page, Download history**: downloads the history of every asset
-  (below).
+- **Data page, Download history**: asks for every downloaded asset, creates
+  the files that are missing and downloads the past the provider has (below).
+  **It is the first download of a new category**, also of one without a past:
+  then it takes the first reading of every asset.
+- **Data page, Update now**: extends the files already in the folder, or those
+  that `files()` says. With no files there is nothing to extend: the card says
+  so and turns the button off.
 - **View, on a real-time chart**: when an indicator on the chart reads the
   category, Lyra asks for the new rows of the file it reads, as often as the
   indicator says (section "Real time").
@@ -170,35 +230,53 @@ and appends the rows to `data/options/<ASSET>.parquet`. What the source needs:
 import pandas as pd
 from data.source_api import get, key
 
-DESCRIPTION = "Option chain snapshots"
+DESCRIPTION = "Option gamma by strike"
 HOSTS = ["api.example.com"]
 REQUIRES = ["EXAMPLE_API_KEY"]
 EVERY_DAYS = 1                             # when nobody says how often
 FASTEST = "1m"                             # never ask more often than this
-KEY = ["time", "strike", "type"]           # one row per instant, strike and side
+KEY = ["time"]                             # one row per reading
+DELAY = "15min"                            # how late the quotes of this provider are
 
 def fetch(name, since, until, *, base_path, log):
-    r = get(f"https://api.example.com/v1/chains/{name}",
-            params={"apikey": key("EXAMPLE_API_KEY")})
-    df = pd.DataFrame(r.json()["options"])
-    df["time"] = pd.Timestamp.now("UTC").tz_localize(None).floor("s")
-    return df[["time", "strike", "type", "gamma", "open_interest"]]
+    answer = get(f"https://api.example.com/v1/chains/{name}",
+                 params={"apikey": key("EXAMPLE_API_KEY")}).json()
+    chain = pd.DataFrame(answer["options"])          # strike, type, gamma, open_interest
+    if chain.empty:
+        return chain                                 # an asset without options: no file
+    size = chain["gamma"] * chain["open_interest"] * 100
+    by_strike = size.where(chain["type"] == "C", -size).groupby(chain["strike"]).sum()
+    quoted = pd.to_datetime(answer["quoted_at"], unit="s")
+    return pd.DataFrame([{"time": quoted + pd.Timedelta(DELAY),
+                          "strikes": by_strike.index.tolist(), "gamma": by_strike.tolist()}])
 ```
 
 - **`FASTEST`** (`"30s"`, `"1m"`, `"5m"`, `"1h"`...): the shortest interval that
   makes sense for the provider and its plan. An indicator that asks for less
   waits. Without it the limit is 5 seconds.
-- **A snapshot** (a chain, an order book, a ranking) has no date of its own: the
-  first column of `KEY` is the moment the values were read. Each call adds a
-  snapshot, so the replay and the backtests see the ones collected so far, each
-  at its moment. There is no past to download: it starts on the day you begin.
+- **A snapshot** (a chain, an order book, a ranking) has no past: each call adds a
+  reading, and the replay and the backtests see the ones collected so far, each at
+  its `time`, the moment its values were **known**. It starts on the day you begin.
+- **One row per reading**, with the table as lists in its cells (`strikes` and
+  `gamma` here), and only what the indicators need. With a row per strike the file
+  grows by hundreds of rows at every call: after a year of readings every five
+  minutes, adding one takes 10 seconds or more, instead of 0.3.
+- **The time comes from the provider**: the moment of its quotes, plus its delay.
+  When the market is closed every call gives the same values: with the same `time`
+  Lyra does not add them again, with the clock of the computer it would add them as
+  if they were new. If the provider gives no time, use
+  `pd.Timestamp.now("UTC").tz_localize(None)` and do not ask when the market is closed:
+
+  ```python
+  def due(name, since, info, now):         # since is None: the first reading, always
+      ny = pd.Timestamp(now).tz_convert("America/New_York")
+      return since is None or (ny.weekday() < 5 and 9.5 <= ny.hour + ny.minute / 60 < 16.5)
+  ```
+
 - **A series with times** (`KEY = "index"`): return the rows after `since`. `until`
   is a **day**: the rows of that day are welcome, whatever their hour. If you cut
   at `until`, cut at the end of the day:
   `df[df.index < pd.Timestamp(until) + pd.Timedelta(days=1)]`.
-- **Return only what the indicators need**: the columns and the strikes they use.
-  The file grows by one snapshot at every call.
-- `due()`, if the source has it, still decides whether to ask.
 - When a call fails, the chart keeps the rows it has, the legend of the indicator
   says why, and Lyra tries again later: after half a minute, then waiting twice as
   long each time, up to half an hour.
@@ -304,7 +382,8 @@ def fetch(name, since, until, *, base_path, log, params=None) -> "pandas.DataFra
     ...
 ```
 
-- `name`: the file to update, without extension (`AAPL`, `EUR`, `DGS10`).
+- `name`: the file to update, without extension (`AAPL`, `EUR`, `DGS10`). In a
+  per-asset category it is the name the user gave to the asset.
 - `since`: the last date the file already has, `None` if the file is new; in
   Download history with `HISTORY`, the first day of a year.
 - `until`: today, `"YYYY-MM-DD"` (or the last day of an empty period, when the
@@ -312,6 +391,10 @@ def fetch(name, since, until, *, base_path, log, params=None) -> "pandas.DataFra
 - `log(text)`: writes a line in the runner log.
 - `params`: the values of `PARAMETERS` (a dict), only if the function asks
   for it.
+
+It returns the new rows, or an **empty DataFrame** when there are none and when
+the provider does not have that file (an asset without options): nothing is
+written, and it is not an error. It raises only when the provider fails.
 
 The source reads its keys with `key("MY_API_KEY")` (`data.source_api`; a
 source on your computer only may use `os.environ["MY_API_KEY"]`); keys are
@@ -421,8 +504,6 @@ that button.
 
 ## Example: a daily series from a web service
 
-The publishable way (the way the agent writes it):
-
 ```python
 import pandas as pd
 from data.source_api import get, key
@@ -454,41 +535,10 @@ def fetch(name, since, until, *, base_path, log):
 A CSV answer becomes a DataFrame with `r.table()` (`r.table(sep=";",
 parse_dates=["date"], index_col="date")`).
 
-The same source on your computer only (it cannot be published: `requests`
-and `os` are not allowed in a publishable source):
-
-```python
-import os
-import pandas as pd
-import requests
-
-DESCRIPTION = "Acme Data · daily sentiment"
-REQUIRES = ["ACME_API_KEY"]
-EVERY_DAYS = 1
-KEY = "index"
-AFTER_ONLY = True
-HISTORY = "2015-01-01"
-
-def fetch(name, since, until, *, base_path, log):
-    start = "2015-01-01"
-    if since is not None:
-        start = (since + pd.Timedelta(days=1)).date().isoformat()
-    r = requests.get("https://api.acme.example/v1/sentiment",       # both bounds
-                     params={"symbol": name, "from": start, "to": until,
-                             "key": os.environ["ACME_API_KEY"]}, timeout=30)
-    r.raise_for_status()
-    rows = r.json()["data"]                      # [{"date": "...", "score": ...}, ...]
-    df = pd.DataFrame(rows)
-    if df.empty:
-        return df
-    df["date"] = pd.to_datetime(df["date"])
-    return df.set_index("date")[["score"]].sort_index()
-```
-
 ## Rules of thumb
 
-- Publishable by default: `data.source_api` for the network, `HOSTS` and
-  `REQUIRES` written out. The agent's sources must be this way.
+- If you may publish it one day, write it the publishable way from the start:
+  `data.source_api` for the network, `HOSTS` and `REQUIRES` written out.
 - Return only data that was **public** on its date. A value that becomes
   known later must carry the date it became known (the publication date),
   not the date it refers to: that is what keeps a backtest honest.

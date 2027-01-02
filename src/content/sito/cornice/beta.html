@@ -1,0 +1,20 @@
+<dialog class="beta" id="beta" aria-labelledby="beta-titolo" data-beta>
+  <button class="tasto" type="button" data-beta-chiudi aria-label="Chiudi"><!--@SEGNO chiudi--></button>
+  <div data-beta-modulo>
+    <h2 id="beta-titolo">Richiedi l'accesso alla beta</h2>
+    <p>La beta è su invito. Lasciaci l'email: creiamo il tuo account e, quando la beta parte, ti mandiamo le credenziali per entrare in community e marketplace.</p>
+    <form novalidate>
+      <label class="campo"><span>Email</span><input type="email" name="email" required placeholder="tu@email.com" autocomplete="email" inputmode="email"></label>
+      <label class="campo"><span>Il tuo profilo</span><select name="profile" required><option value="">Seleziona…</option><option>Non programmo</option><option>So programmare un po'</option><option>Quant / esperto</option></select></label>
+      <label class="campo-trappola" aria-hidden="true"><span>Sito web</span><input type="text" name="sito" tabindex="-1" autocomplete="off"></label>
+      <p class="beta-errore" role="alert" hidden></p>
+      <button class="b b-pieno" type="submit">Richiedi l'accesso</button>
+      <p class="nota">Gratis, senza carta.</p>
+    </form>
+  </div>
+  <div class="beta-fatto" data-beta-fatto hidden>
+    <h2 data-beta-esito tabindex="-1"></h2>
+    <p data-beta-testo></p>
+    <button class="b b-vuoto" type="button" data-beta-chiudi>Chiudi</button>
+  </div>
+</dialog>

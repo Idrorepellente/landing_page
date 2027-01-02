@@ -65,21 +65,22 @@ const prezzi = require(path.join(OUT, 'content/prezzi.js'));
 
 // ---------------------------------------------------------------- la pagina
 console.log('\nA. La pagina Prezzi prende i numeri dal catalogo');
-const html = fs.readFileSync(path.join(RADICE, 'src/content/capital.html'), 'utf8');
+const html = ['home', 'pricing'].map((v) => fs.readFileSync(path.join(RADICE, `src/content/sito/viste/${v}.html`), 'utf8')).join('\n');
 const pagina = prezzi.riempiPrezzi(html);
 verifica(!/\{\{/.test(pagina), 'nessun segnaposto resta nella pagina');
 for (const [frase, cosa] of [
-  ['<b>49</b><small>€</small>', 'Pro 49 €/mese nella scheda'],
-  ['<b>149</b><small>€</small>', 'Professional 149 €/mese'],
-  ['<b>200</b><small>€</small>', 'Quant da 200 €/mese'],
-  ['<b>8.000</b><small>€</small>', 'Desk 8.000 €/anno'],
-  ["490 € all'anno, 2 mesi gratis", "«490 € all'anno, 2 mesi gratis»"],
-  ['<span class="py">1.490 €</span><span class="pm">149 €</span>', 'tabella: Professional 1.490 € / 149 €'],
-  ['<span class="py">2.000 €</span><span class="pm">200 €</span>', 'tabella: Quant 2.000 € / 200 €'],
-  ['paghi <b>10 mesi su 12</b>', '«10 mesi su 12»'],
+  ['<p class="quanto">49 € <small>al mese</small></p>', 'prima pagina: Pro 49 € al mese'],
+  ['<p class="quanto">da 200 € <small>al mese, più i dati</small></p>', 'prima pagina: Quant da 200 €'],
+  ['<span class="prezzo al-mese">49 €</span>', 'tabella: Pro 49 € al mese'],
+  ['<span class="prezzo all-anno">490 €</span>', 'tabella: Pro 490 € all\'anno'],
+  ['<span class="prezzo al-mese">149 €</span>', 'tabella: Professional 149 € al mese'],
+  ['<span class="prezzo all-anno">1.490 €</span>', 'tabella: Professional 1.490 € all\'anno'],
+  ['<span class="prezzo all-anno">2.000 €</span>', 'tabella: Quant 2.000 € all\'anno'],
+  ['<span class="prezzo">8.000 €</span>', 'tabella: Desk 8.000 € all\'anno'],
+  ['paghi 10 mesi su 12', '«10 mesi su 12»'],
   ['(dieci mensilità: due sono gratis)', '«dieci mensilità: due sono gratis»'],
-  ['costa tre volte il Pro?', '«tre volte il Pro» (prezzi)'],
-  ['Prova 2 mesi', '«Prova 2 mesi»'],
+  ['costa tre volte il Pro?', '«tre volte il Pro»'],
+  ['con due mesi di prova su ognuno', '«due mesi di prova»'],
 ]) verifica(pagina.includes(frase), cosa);
 verifica(prezzi.euro(149000) === '1.490' && prezzi.euro(4950) === '49,50' && prezzi.euro(800000) === '8.000',
          'euro all\'italiana: 1.490, 49,50, 8.000');

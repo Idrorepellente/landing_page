@@ -15,7 +15,7 @@ import roadmap from './testi/roadmap.json';
 import team from './testi/team.json';
 
 /**
- * capital.html in inglese, al build.
+ * Una vista o un pezzo della cornice in inglese, al build.
  *
  * Il markup resta uno solo, quello italiano: qui si sostituiscono i testi,
  * frase per frase, con quelli di testi/<vista>.json («italiano»: «inglese»).
@@ -23,8 +23,8 @@ import team from './testi/team.json';
  * cornice, poi negli altri: la stessa parola può così avere due traduzioni in
  * due viste diverse.
  *
- * Una frase nuova in capital.html che qui manca resta in italiano e il build
- * lo dice con un avviso: chi cambia il sito italiano non resta bloccato.
+ * Una frase nuova che qui manca resta in italiano e il build lo dice con un
+ * avviso: chi cambia il sito italiano non resta bloccato.
  */
 type Testi = Record<string, string>;
 
@@ -32,9 +32,6 @@ const TESTI: Record<string, Testi> = {
   cornice, home, platform, engine, map, protocol, capital, 'for-managers': forManagers,
   data, pricing, roadmap, community, team, faq, docs,
 };
-
-/** Le pagine legali restano in italiano: il testo che vale è quello. */
-const SOLO_ITALIANO = new Set(['terms', 'privacy', 'cookie', 'disclaimer', 'risks']);
 
 const PEZZI = /<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<[^>]+>|[^<]+/g;
 const ATTRIBUTI = /\s(alt|aria-label|placeholder|title)="([^"]*)"/g;
@@ -66,24 +63,16 @@ function traduciTesto(testo: string, vista: string): string {
   return prima + scrivi(traduciFrase(frase, vista)) + dopo;
 }
 
-function traduciTag(tag: string, vista: string): string {
-  // Le schermate dell'app ci sono in due lingue, una accanto all'altra: qui serve solo quella inglese.
-  if (/^<img\b[^>]*\bclass="[^"]*\bl-it\b/.test(tag)) return '';
-  return tag
-    .replace(/(\bclass="[^"]*)\bl-it\b/, '$1l-en')
-    .replace(ATTRIBUTI, (_, nome: string, valore: string) => ` ${nome}="${scrivi(traduciFrase(leggi(valore), vista))}"`);
-}
+const traduciTag = (tag: string, vista: string): string =>
+  tag.replace(ATTRIBUTI, (_, nome: string, valore: string) => ` ${nome}="${scrivi(traduciFrase(leggi(valore), vista))}"`);
 
-export function traduci(html: string): string {
-  let vista = 'cornice';
+/** Il markup con i testi inglesi di `vista` (il nome del file in testi/). */
+export function traduci(html: string, vista: string): string {
   return html
     // Il valore inviato dai moduli resta quello italiano, uguale per le due lingue.
     .replace(/<option>([^<]*)<\/option>/g, '<option value="$1">$1</option>')
     .replace(PEZZI, (pezzo) => {
-      const apre = pezzo.match(/^<section\b[^>]*\bdata-route="([^"]+)"/);
-      if (apre) vista = apre[1];
-      else if (pezzo.startsWith('<footer class="piede-min"')) vista = 'cornice';
-      if (SOLO_ITALIANO.has(vista) || /^<(?:!--|script|style)/.test(pezzo)) return pezzo;
+      if (/^<(?:!--|script|style)/.test(pezzo)) return pezzo;
       return pezzo.startsWith('<') ? traduciTag(pezzo, vista) : traduciTesto(pezzo, vista);
     });
 }

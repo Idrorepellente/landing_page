@@ -54,14 +54,15 @@ verifica(doc.peso(933303) === '911 kB' && doc.peso(21924165) === '20,9 MB' && do
 
 // ---------------------------------------------------------------- la pagina vera
 const elenco = doc.leggiElenco(RADICE);
-const capitale = fs.readFileSync(path.join(RADICE, 'src', 'content', 'capital.html'), 'utf8');
+const sito = (f) => fs.readFileSync(path.join(RADICE, 'src', 'content', 'sito', f), 'utf8');
+const vista = sito('viste/docs.html');
 const esiste = (f) => fs.existsSync(path.join(RADICE, 'public', f));
-const pagina = doc.riempiDocumenti(capitale, 'it', elenco, esiste);
+const pagina = doc.riempiDocumenti(vista, 'it', elenco, esiste);
 verifica(!pagina.includes('<!--@DOC-'), 'nessun segnaposto resta nella pagina');
 const avvisi = [];
 const avvisa = console.warn;
 console.warn = (x) => avvisi.push(x);
-const inglese = doc.riempiDocumenti(capitale, 'en', elenco, esiste);
+const inglese = doc.riempiDocumenti(vista, 'en', elenco, esiste);
 console.warn = avvisa;
 verifica(!inglese.includes('<!--@DOC-') && !avvisi.length, 'e in inglese non manca nessuna traduzione', avvisi.join(' / '));
 const tutti = [elenco.guidaUtente, ...elenco.guide, ...elenco.agente, elenco.pacchettoAgente];
@@ -72,24 +73,24 @@ verifica(tutti.every((f) => pagina.includes(`href="${f.file}"`)), 'ogni file ha 
 verifica(elenco.agente.every((a) => pagina.includes(`href="${a.file}" download="${path.basename(a.percorso)}"`)),
          'i Markdown si scaricano con il loro nome');
 verifica(elenco.guide.length === 4 && elenco.agente.length >= 8, 'quattro guide e almeno otto Markdown');
-verifica(capitale.includes('<a href="#docs"><span class="l-it">Documentazione</span></a>')
-         && !capitale.includes('docs/lyra-user-guide.pdf" target'),
-         'il piè di pagina porta alla pagina, non più al PDF');
-verifica(/class="menu-voci"[\s\S]*?href="#docs"[\s\S]*?<\/nav>/.test(capitale), 'la pagina e\' nel menu');
+verifica(['cornice/piede.html', 'cornice/testata.html'].every((f) => sito(f).includes('<a href="#docs">Documentazione</a>')
+         && !sito(f).includes('lyra-user-guide.pdf')),
+         'l\'intestazione e il piè di pagina portano alla pagina, non al PDF');
+verifica(/class="menu-altre"[\s\S]*?href="#docs"[\s\S]*?<\/nav>/.test(sito('cornice/testata.html')), 'e anche il menu del telefono');
 
 // ---------------------------------------------------------------- errori che fermano la build
 const manca = elenco.agente[0].file;
-verifica(errore(() => doc.riempiDocumenti(capitale, 'it', elenco, (f) => f !== manca)).includes(manca),
+verifica(errore(() => doc.riempiDocumenti(vista, 'it', elenco, (f) => f !== manca)).includes(manca),
          'un file che manca in public/ ferma la build e dice quale');
-verifica(/compare 2 volte/.test(errore(() => doc.riempiDocumenti(capitale + '<!--@DOC-GUIDE-->', 'it', elenco, esiste))),
+verifica(/compare 2 volte/.test(errore(() => doc.riempiDocumenti(vista + '<!--@DOC-GUIDE-->', 'it', elenco, esiste))),
          'un segnaposto doppio ferma la build');
-verifica(/compare 0 volte/.test(errore(() => doc.riempiDocumenti(capitale.replace('<!--@DOC-AGENTE-->', ''), 'it', elenco, esiste))),
+verifica(/compare 0 volte/.test(errore(() => doc.riempiDocumenti(vista.replace('<!--@DOC-AGENTE-->', ''), 'it', elenco, esiste))),
          'un segnaposto che manca ferma la build');
 const fuori = { ...elenco, pacchettoAgente: { file: '/altro/x.zip', byte: 1 } };
-verifica(/fuori da \/docs\//.test(errore(() => doc.riempiDocumenti(capitale, 'it', fuori, () => true))),
+verifica(/fuori da \/docs\//.test(errore(() => doc.riempiDocumenti(vista, 'it', fuori, () => true))),
          'un file fuori da /docs/ ferma la build');
 const conHtml = { ...elenco, guide: [{ ...elenco.guide[0], titolo: 'A <b>&</b> "B"' }, ...elenco.guide.slice(1)] };
-verifica(doc.riempiDocumenti(capitale, 'it', conHtml, () => true).includes('A &lt;b&gt;&amp;&lt;/b&gt; &quot;B&quot;'),
+verifica(doc.riempiDocumenti(vista, 'it', conHtml, () => true).includes('A &lt;b&gt;&amp;&lt;/b&gt; &quot;B&quot;'),
          'i testi dell\'elenco entrano nella pagina come testo, non come HTML');
 
 // ---------------------------------------------------------------- i rimandi degli articoli ai capitoli

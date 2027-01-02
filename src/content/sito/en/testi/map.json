@@ -1,16 +1,16 @@
 {
- "Mappa interattiva": "Interactive map",
- "Il motore, nodo per": "The engine, node by",
- "nodo": "node",
+ "Il motore, nodo per nodo": "The engine, node by node",
  "Dai dati al capitale: cosa fa ogni pezzo e cosa passa al successivo.": "From data to capital: what each piece does and what it hands to the next.",
  "File tuoi o download da Yahoo, Polygon, Dukascopy e dxFeed, tutto in locale. Pulizia al caricamento e controllo di copertura prima di ogni run; sandbox istituzionale e real-time con licenza di borsa arrivano con i piani.": "Your own files or downloads from Yahoo, Polygon, Dukascopy and dxFeed, all local. Cleaning on load and a coverage check before every run; the institutional sandbox and exchange-licensed real-time data come with the plans.",
  "Strategie": "Strategies",
  "Codice Python, blocchi, evoluzione genetica, linguaggio naturale e una libreria da cui partire. Sotto c'è sempre codice Python.": "Python code, blocks, genetic evolution, natural language and a library to start from. Underneath there is always Python code.",
  "Copilota": "Copilot",
  "Scrive, lancia e corregge con un modello locale, via Ollama. Le chiavi OpenAI e Anthropic sono in arrivo.": "Writes, runs and fixes with a local model, through Ollama. OpenAI and Anthropic keys are coming soon.",
+ "Backtest": "Backtest",
  "Barre da un secondo al giornaliero: decide sulla barra chiusa, esegue all'apertura successiva, paga spread e slippage. Gira sulla tua macchina.": "Bars from one second to daily: it decides on the closed bar, executes at the next open, pays spread and slippage. Runs on your machine.",
  "Validazione": "Validation",
  "Walk-forward, Monte Carlo a blocchi, Sharpe probabilistico e deflazionato, stress su 2018, 2020 e 2022, verdetto di robustezza.": "Walk-forward, block Monte Carlo, probabilistic and deflated Sharpe, stress on 2018, 2020 and 2022, robustness verdict.",
+ "Portafoglio": "Portfolio",
  "Ensemble con 14 pesature, vol-targeting, correlazioni fra strategie, sette overlay di rischio, fattori.": "Ensembles with 14 weight modes, vol targeting, correlations between strategies, seven risk overlays, factors.",
  "Machine learning": "Machine learning",
  "Retraining programmato dei modelli e registro delle versioni, dentro la stessa pipeline di validazione.": "Scheduled model retraining and a version log, inside the same validation pipeline.",
@@ -22,10 +22,5 @@
  "MetaTrader 5, in simulazione o con ordini reali, su conti netting e hedging, e un registro di ogni ordine; Interactive Brokers, Alpaca e Binance in arrivo. Simulatore TEST e kill-switch a tre livelli.": "MetaTrader 5, in simulation or with real orders, on netting and hedging accounts, and a log of every order; Interactive Brokers, Alpaca and Binance coming soon. TEST simulator and three-level kill-switch.",
  "Orchestrazione": "Orchestration",
  "Local-first e self-hosted: tutto gira sulla tua macchina, o in Docker sui tuoi server.": "Local-first and self-hosted: everything runs on your machine, or in Docker on your servers.",
- "Programma in arrivo: se la strategia supera il protocollo e lo scegli tu, conti certificati Darwinex e licenza a gestori, con una quota del generato all'autore.": "Program coming soon: if the strategy passes the protocol and you choose to, certified Darwinex accounts and licensing to asset managers, with a share of the earnings for the author.",
- "Il motore dei DARWIN interni": "The engine behind our own DARWINs",
- "Da dati grezzi a posizioni a rischio": "From raw data to positions with risk under",
- "controllato": "control",
- ", in cinque passi.": ", in five steps.",
- "Dal motore al capitale": "From engine to capital"
+ "Programma in arrivo: se la strategia supera il protocollo e lo scegli tu, conti certificati Darwinex e licenza a gestori, con una quota del generato all'autore.": "Program coming soon: if the strategy passes the protocol and you choose to, certified Darwinex accounts and licensing to asset managers, with a share of the earnings for the author."
 }

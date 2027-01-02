@@ -1,7 +1,7 @@
 /**
  * content/prezzi.ts — i numeri dei piani nella pagina Prezzi, dal catalogo.
  *
- * In capital.html i prezzi non sono scritti: ci sono dei segnaposto, che qui
+ * Nelle viste del sito (content/sito/viste) i prezzi non sono scritti: ci sono dei segnaposto, che qui
  * si riempiono a build-time da lib/catalogo.ts, lo stesso catalogo che il sito
  * scrive nel database e che l'app mostra in My subscription. Così la pagina e
  * l'app non possono dire prezzi diversi.
@@ -41,7 +41,7 @@ const PAROLE: Record<Lingua, Record<number, string>> = {
 class ErroreCatalogo extends Error {
   constructor(msg: string) {
     super('Pagina Prezzi e catalogo non sono d\'accordo (src/lib/catalogo.ts, '
-          + 'src/content/capital.html): ' + msg);
+          + 'src/content/sito/viste/pricing.html e home.html): ' + msg);
   }
 }
 
@@ -114,10 +114,10 @@ function controllaFatti(): void {
     ['desk', 'share', 30, '«30% del generato»'],
     ['professional', 'vendor_discount', 10, '«−10% sui vendor di dati»'],
     ['desk', 'seats', 5, '«5 postazioni»'],
-    ['professional', 'recommended', true, 'la scheda scura «Consigliato»'],
-    ['quant', 'price_from', true, '«da 200 €/mese + dati»'],
-    ['desk', 'annual_only', true, '«8.000 €/anno», solo annuale'],
-    ['desk', 'sales_only', true, '«Richiedi demo» al posto della prova'],
+    ['professional', 'recommended', true, '«Consigliato» accanto al nome'],
+    ['quant', 'price_from', true, '«da 200 € al mese, più i dati»'],
+    ['desk', 'annual_only', true, '«8.000 € all\'anno», solo annuale'],
+    ['desk', 'sales_only', true, '«con un contratto, dopo una demo», e nessuna prova'],
     ['pro', 'sandbox', 'from 2030', '«Sandbox dati dal 2030»'],
     ['professional', 'raw_history', 'from 2030', '«Storico grezzo dal 2030»'],
     ['quant', 'realtime', 'from 2032', '«Real-time dal 2032»'],
